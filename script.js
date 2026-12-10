@@ -58,6 +58,23 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
   
+  // Cyberpunk theme toggle
+  const cyberpunkBtn = document.getElementById('cyberpunk-toggle');
+  if (cyberpunkBtn) {
+    cyberpunkBtn.addEventListener('click', function() {
+      document.body.classList.toggle('cyberpunk-theme');
+      
+      // Change button text based on theme
+      if (document.body.classList.contains('cyberpunk-theme')) {
+        this.textContent = 'DEFAULT';
+        this.title = 'Switch to Default Theme';
+      } else {
+        this.textContent = 'CYBERPUNK';
+        this.title = 'Switch to Cyberpunk Theme';
+      }
+    });
+  }
+  
   // Simple animation for hero section
   const heroSection = document.querySelector('.hero');
   if (heroSection) {

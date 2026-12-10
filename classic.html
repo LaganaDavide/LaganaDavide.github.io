@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Davide Laganà Full-stack Developer Portfolio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a id="top"></a>
+  <header>
+    <div class="logo">Davide Laganà</div>
+    <nav>
+      <a href="#top">About</a>
+      <a href="#skills">Skills</a>
+      <a href="#">Contacts</a>
+      <a href="index.html">3D World</a>
+    </nav>
+    <button id="cyberpunk-toggle" class="cyberpunk-btn">CYBERPUNK</button>
+    <div class="lang">En | It</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-title-row">
+      <div class="hero-title">
+        <h1>Full-stack <span>Developer</span></h1>
+      </div>
+        </div>
+        <p>My goal is to <em>write maintainable, clean</em>, and <em>understandable code</em> to make the development process enjoyable.</p>
+            <button class="projects-btn">Profile →</button>
+    <div class="socials">
+      <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener" class="social-github">
+        <button type="button">Github</button>
+      </a>
+      <a href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener" class="social-linkedin">
+        <button type="button">LinkedIn</button>
+      </a>
+    </div>
+    <div class="terminal-work" style="display:none;">
+      <div class="terminal-work-flex">
+        <pre>
+<span class="terminal-prompt">$</span> <span class="terminal-cmd">whoami</span>
+<span class="terminal-output">Davide Laganà</span>
+<span class="terminal-prompt">$</span> <span class="terminal-cmd">work --current</span>
+<span class="terminal-output">NTT DATA ITALIA - Software Engineer</span>
+<span class="terminal-prompt">$</span> <span class="terminal-cmd">certifications</span>
+<span class="terminal-output">Certified Azure Developer AZ-900 (Microsoft)</span>
+<span class="terminal-prompt">$</span> <span class="terminal-cmd">education</span>
+<span class="terminal-output">University of Pisa - BSc Computer Science</span>
+        </pre>
+        <img src="./assets/avatar.jpg" alt="Profile" class="terminal-profile-img" style="display:none;">
+      </div>
+    </div>
+  </section>
+
+  <section class="skills" id="skills">
+            <p>Hello! I'm Davide, I'm a <strong>software engineer</strong>.<br>More than <strong>5 years</strong> experience.</p>
+
+    <div class="skills-levels">
+      <button class="skills-level-btn active" data-level="senior">Senior</button>
+      <button class="skills-level-btn" data-level="junior">Junior</button>
+      <button class="skills-level-btn" data-level="basic">Basic</button>
+    </div>
+    <div class="skills-rows">
+      <div class="skills-row" data-level="senior">
+        <div class="skill-box ">
+          <h3>Languages</h3>
+          <p>C# / Typescript / SQL</p>
+        </div>
+        <div class="skill-box ">
+          <h3>Framework</h3>
+          <p>Angular / .Net</p>
+        </div>
+        <div class="skill-box ">
+          <h3>Tools</h3>
+          <p>Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server</p>
+        </div>
+      </div>
+      <div class="skills-row" data-level="junior" style="display:none;">
+        <div class="skill-box ">
+          <h3>Languages</h3>
+          <p>Python</p>
+        </div>
+        <div class="skill-box ">
+          <h3>Library</h3>
+          <p>Matplotlib / Numpy</p>
+        </div>
+        <div class="skill-box ">
+          <h3>Tools</h3>
+          <p>Jupiter</p>
+        </div>
+      </div>
+      <div class="skills-row" data-level="basic" style="display:none;">
+        <div class="skill-box ">
+          <h3>Languages</h3>
+          <p>Java / PHP</p>
+        </div>
+        <div class="skill-box ">
+          <h3>Library</h3>
+          <p>PyTorch</p>
+        </div>
+        <div class="skill-box ">
+          <h3>Tools</h3>
+          <p>AWS </p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script src="script.js"></script>
+</body>
+</html>

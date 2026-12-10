@@ -1,0 +1,283 @@
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap');
+
+:root {
+  --primary: #ff2d78;
+  --secondary: #00e5ff;
+  --bg: #070818;
+  --panel-bg: rgba(10, 12, 30, 0.92);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--primary);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+}
+
+#app, #app canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+/* ---- HUD ---------------------------------------------------------- */
+#hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#hud-title {
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-shadow: 0 0 8px var(--primary);
+}
+
+#hud-nav {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+#hud button, #hud a {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--primary);
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--primary);
+  padding: 6px 10px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#hud button:hover, #hud a:hover {
+  background: var(--primary);
+  color: #000;
+}
+
+/* ---- intro overlay -------------------------------------------------- */
+#intro {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 20;
+  transition: opacity 0.4s;
+}
+
+#intro.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#intro-box {
+  border: 1px solid var(--primary);
+  padding: 28px 34px;
+  text-align: center;
+  line-height: 2;
+  box-shadow: 0 0 24px rgba(255, 45, 120, 0.35);
+}
+
+#intro-box .dim { opacity: 0.65; font-size: 13px; }
+
+.blink { animation: blink 1.2s step-end infinite; }
+
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---- joystick --------------------------------------------------------- */
+#joystick {
+  position: fixed;
+  bottom: 28px;
+  left: 28px;
+  width: 120px;
+  height: 120px;
+  border: 1px solid var(--primary);
+  border-radius: 50%;
+  z-index: 10;
+  display: none;
+  touch-action: none;
+}
+
+#joystick-stick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  background: rgba(255, 45, 120, 0.25);
+  border: 1px solid var(--primary);
+}
+
+@media (pointer: coarse) {
+  #joystick { display: block; }
+}
+
+/* ---- info panel ------------------------------------------------------- */
+#panel {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+#panel.open {
+  visibility: visible;
+  opacity: 1;
+}
+
+#panel-inner {
+  width: min(640px, 92vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg);
+  border: 1px solid var(--primary);
+  box-shadow: 0 0 30px rgba(255, 45, 120, 0.3), 0 0 60px rgba(0, 229, 255, 0.12);
+}
+
+#panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--primary);
+}
+
+#panel-title {
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+#panel-close {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--primary);
+  background: none;
+  border: 1px solid var(--primary);
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+#panel-close:hover {
+  background: var(--primary);
+  color: #000;
+}
+
+#panel-content {
+  padding: 18px;
+  overflow-y: auto;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+#panel-content .panel-img {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border: 1px solid var(--primary);
+  float: right;
+  margin: 0 0 12px 16px;
+}
+
+#panel-content .panel-quote {
+  margin-top: 14px;
+  color: var(--secondary);
+}
+
+#panel-content .panel-terminal .p-prompt { color: var(--secondary); }
+#panel-content .panel-terminal .p-cmd { color: var(--primary); }
+#panel-content .panel-terminal .p-out {
+  color: #cfd4e8;
+  margin: 2px 0 12px 14px;
+}
+
+/* skills tabs */
+#panel-content .panel-levels {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+#panel-content .skills-level-btn {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--primary);
+  background: none;
+  border: 1px solid var(--primary);
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+#panel-content .skills-level-btn.active {
+  background: var(--primary);
+  color: #000;
+}
+
+#panel-content .panel-level {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#panel-content .skill-box {
+  flex: 1 1 160px;
+  border: 1px solid var(--secondary);
+  padding: 10px 12px;
+}
+
+#panel-content .skill-box h3 {
+  color: var(--secondary);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+#panel-content .skill-box p { font-size: 13px; color: #cfcfcf; }
+
+/* contacts */
+#panel-content .panel-contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#panel-content .panel-link {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+#panel-content .panel-link:hover {
+  color: var(--secondary);
+  text-decoration: underline;
+}
+
+/* scrollbar */
+#panel-content::-webkit-scrollbar { width: 8px; }
+#panel-content::-webkit-scrollbar-track { background: transparent; }
+#panel-content::-webkit-scrollbar-thumb {
+  background: var(--primary);
+}
+
+@media (max-width: 600px) {
+  #hud-title { font-size: 12px; }
+  #hud button, #hud a { font-size: 10px; padding: 5px 7px; }
+  #intro-box { padding: 18px 20px; font-size: 13px; }
+}

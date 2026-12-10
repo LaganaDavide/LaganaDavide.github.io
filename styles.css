@@ -451,3 +451,182 @@ nav a:hover {
 .terminal-work .terminal-profile-img[style*="display: block"] {
   display: block;
 }
+
+/* Cyberpunk Theme Styles */
+.cyberpunk-theme {
+  /* Background and text colors */
+  background: #0a0a15 !important;
+  color: #00ffff !important;
+}
+
+.cyberpunk-theme header {
+  background: #0a0a15 !important;
+  border-bottom: 2px solid #ff00ff !important;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5) !important;
+}
+
+.cyberpunk-theme .logo {
+  color: #ff00ff !important;
+  text-shadow: 0 0 5px #00ffff, 0 0 10px #00ffff;
+}
+
+.cyberpunk-theme nav a {
+  color: #00ffff !important;
+  border: 1px solid #ff00ff !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+}
+
+.cyberpunk-theme nav a:hover {
+  background: rgba(255, 0, 255, 0.3) !important;
+  box-shadow: 0 0 5px #ff00ff !important;
+}
+
+.cyberpunk-theme .lang {
+  color: #ff00ff !important;
+  border: 1px solid #ff00ff !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+}
+
+.cyberpunk-theme .hero {
+  background: #0a0a15 !important;
+  border-left: 2px solid #ff00ff !important;
+  border-right: 2px solid #ff00ff !important;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5) !important;
+}
+
+.cyberpunk-theme .projects-btn {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid #ff00ff !important;
+  color: #00ffff !important;
+}
+
+.cyberpunk-theme .projects-btn:hover {
+  background: rgba(255, 0, 255, 0.3) !important;
+  color: #fff !important;
+  box-shadow: 0 0 5px #ff00ff !important;
+}
+
+.cyberpunk-theme .socials button {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid #ff00ff !important;
+  color: #00ffff !important;
+}
+
+.cyberpunk-theme .socials button.highlight,
+.cyberpunk-theme .socials button:hover {
+  background: rgba(255, 0, 255, 0.3) !important;
+  color: #fff !important;
+  box-shadow: 0 0 5px #ff00ff !important;
+}
+
+.cyberpunk-theme .skills {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 2px solid #ff00ff !important;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5) !important;
+}
+
+.cyberpunk-theme .skill-box {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid #ff00ff !important;
+  color: #00ffff !important;
+}
+
+.cyberpunk-theme .skill-box.dark,
+.cyberpunk-theme .skill-box:hover {
+  background: rgba(255, 0, 255, 0.3) !important;
+  color: #fff !important;
+  box-shadow: 0 0 5px #ff00ff !important;
+}
+
+.cyberpunk-theme .work {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 2px solid #ff00ff !important;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5) !important;
+}
+
+.cyberpunk-theme .work-item {
+  color: #00ffff !important;
+  border-top: 1px dashed #ff00ff !important;
+}
+
+.cyberpunk-theme .work-item.highlight,
+.cyberpunk-theme .work-item:hover {
+  background: rgba(255, 0, 255, 0.3) !important;
+  color: #fff !important;
+  box-shadow: 0 0 5px #ff00ff !important;
+}
+
+.cyberpunk-theme .skills-level-btn {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid #ff00ff !important;
+  color: #00ffff !important;
+}
+
+.cyberpunk-theme .skills-level-btn.active,
+.cyberpunk-theme .skills-level-btn:hover {
+  background: rgba(255, 0, 255, 0.3) !important;
+  color: #fff !important;
+  border-color: #ff00ff !important;
+  box-shadow: 0 0 5px #ff00ff !important;
+}
+
+.cyberpunk-theme .education {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 2px solid #ff00ff !important;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5) !important;
+}
+
+.cyberpunk-theme .terminal-title .terminal-prompt {
+  color: #ff00ff !important;
+}
+
+.cyberpunk-theme .terminal-title .terminal-cmd {
+  color: #00ffff !important;
+}
+
+.cyberpunk-theme .terminal-title .terminal-output {
+  color: #fff !important;
+}
+
+.cyberpunk-theme .terminal-work-flex {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid #ff00ff !important;
+}
+
+/* Cyberpunk button styling */
+.cyberpunk-btn {
+  background: transparent;
+  border: 1px solid #ff00ff;
+  color: #00ffff;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1em;
+  margin-left: 20px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.cyberpunk-btn:hover {
+  background: rgba(255, 0, 255, 0.3);
+  color: #fff;
+  box-shadow: 0 0 10px #ff00ff;
+}
+
+/* Animated border effect */
+.cyberpunk-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 0, 255, 0.3), transparent);
+  transition: 0.5s;
+}
+
+.cyberpunk-btn:hover::before {
+  left: 100%;
+}
