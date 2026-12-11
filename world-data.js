@@ -64,14 +64,14 @@ export const PANELS = {
 };
 
 // Street layout: the road runs along the z axis, skyscrapers line both
-// sides. Info banners hang from brackets off the building facades (x=±11),
+// sides. Info banners hang from brackets off the building facades (x=±7),
 // elevated above head height; every sign faces -z so it is readable with
 // the fixed camera orientation.
 export const KIOSKS = [
-  { id: 'about',    label: 'ABOUT',    jp: '概要',   x: -9.6, z: -36 },
-  { id: 'profile',  label: 'PROFILE',  jp: '経歴',   x:  9.6, z: -12 },
-  { id: 'skills',   label: 'SKILLS',   jp: 'スキル', x: -9.6, z:  12 },
-  { id: 'contacts', label: 'CONTACTS', jp: '連絡先', x:  9.6, z:  36 }
+  { id: 'about',    label: 'ABOUT',    jp: '概要',   x: -5.6, z: -24 },
+  { id: 'profile',  label: 'PROFILE',  jp: '経歴',   x:  5.6, z:  -8 },
+  { id: 'skills',   label: 'SKILLS',   jp: 'スキル', x: -5.6, z:   8 },
+  { id: 'contacts', label: 'CONTACTS', jp: '連絡先', x:  5.6, z:  24 }
 ];
 
 // Monument billboard at the north end of the street.
@@ -82,8 +82,8 @@ export const MONUMENT = {
 
 // Street extents used for ground, colliders and building placement.
 export const STREET = {
-  halfWidth: 6,      // road half width (asphalt)
-  walkOuter: 11,     // outer edge of the sidewalks (buildings start here)
+  halfWidth: 4,      // narrow asphalt strip — the street is pedestrian-only
+  walkOuter: 7,      // outer edge of the sidewalks (buildings start here)
   minZ: -64,
   maxZ: 64
 };

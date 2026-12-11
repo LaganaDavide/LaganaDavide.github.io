@@ -6,6 +6,7 @@ import {
   colliders, triggers
 } from './world-buildings.js';
 import { createNPCs, updateNPCs } from './world-npcs.js';
+import { populateAssets } from './world-assets.js';
 
 const container = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -18,41 +19,85 @@ scene.background = new THREE.Color(0x070818);
 scene.fog = new THREE.Fog(0x070818, 35, 95);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
-const CAM_OFFSET = new THREE.Vector3(0, 12.5, -10.5);
+const CAM_OFFSET = new THREE.Vector3(0, 11.5, -10.5);
 
 createGround(scene);
 createBuildings(scene);
 createMonument(scene);
+populateAssets(scene);
 const npcs = createNPCs(scene);
 
 // ---- character -------------------------------------------------------
 const character = new THREE.Group();
-const bodyMat = new THREE.MeshBasicMaterial({ color: 0x0a0a14 });
-const bodyGeo = new THREE.BoxGeometry(0.6, 0.9, 0.4);
-const body = new THREE.Mesh(bodyGeo, bodyMat);
-body.position.y = 0.65;
-const headGeo = new THREE.BoxGeometry(0.42, 0.42, 0.42);
-const head = new THREE.Mesh(headGeo, bodyMat);
-head.position.y = 1.35;
-character.add(body, head);
+const bodyMat = new THREE.MeshBasicMaterial({ color: 0x2f3b6e }); // jacket, indigo
+const pantsMat = new THREE.MeshBasicMaterial({ color: 0x2a2d40 });
+const skinMat = new THREE.MeshBasicMaterial({ color: 0xf2c9a0 });
+const hairMat = new THREE.MeshBasicMaterial({ color: 0x241d33 });
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0x14121f });
+const cyanMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+const pinkMat = new THREE.MeshBasicMaterial({ color: 0xff2d78 });
 
-function charEdges(geo, y) {
+function box(w, h, d, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  (parent || character).add(m);
+  return m;
+}
+
+const TORSO_Y = 0.93;
+// torso (jacket) + neon stripes on the front
+const body = box(0.6, 0.75, 0.38, bodyMat, 0, TORSO_Y, 0);
+box(0.05, 0.55, 0.02, cyanMat, -0.14, TORSO_Y, -0.2);
+box(0.05, 0.55, 0.02, cyanMat, 0.14, TORSO_Y, -0.2);
+box(0.34, 0.05, 0.02, pinkMat, 0, TORSO_Y + 0.28, -0.2);
+// scarf at the neck
+box(0.64, 0.1, 0.42, pinkMat, 0, 1.33, 0);
+
+// head rig: everything above the neck bobs together
+const headRig = new THREE.Group();
+character.add(headRig);
+const head = box(0.4, 0.4, 0.4, skinMat, 0, 1.55, 0, headRig);
+box(0.44, 0.14, 0.44, hairMat, 0, 1.74, 0, headRig);        // hair top
+box(0.44, 0.1, 0.06, hairMat, 0, 1.68, -0.21, headRig);     // fringe (front is -z)
+box(0.08, 0.3, 0.44, hairMat, -0.24, 1.56, 0, headRig);     // side hair L
+box(0.08, 0.3, 0.44, hairMat, 0.24, 1.56, 0, headRig);      // side hair R
+box(0.07, 0.06, 0.02, eyeMat, -0.09, 1.58, -0.21, headRig); // eye L
+box(0.07, 0.06, 0.02, eyeMat, 0.09, 1.58, -0.21, headRig);  // eye R
+box(0.1, 0.03, 0.02, pinkMat, 0, 1.46, -0.21, headRig);     // mouth
+box(0.42, 0.45, 0.18, pantsMat, 0, 0.98, 0.28, headRig);    // backpack
+box(0.3, 0.04, 0.04, cyanMat, 0, 1.12, 0.38, headRig);      // backpack glow strip
+
+// limbs hang from pivot groups so they can swing while walking
+function limb(w, h, d, x, y, mat) {
+  const g = new THREE.Group();
+  g.position.set(x, y, 0);
+  box(w, h, d, mat || bodyMat, 0, -h / 2, 0, g);
+  character.add(g);
+  return g;
+}
+const armL = limb(0.14, 0.6, 0.14, -0.38, 1.24);
+const armR = limb(0.14, 0.6, 0.14, 0.38, 1.24);
+const legL = limb(0.18, 0.55, 0.2, -0.16, 0.55, pantsMat);
+const legR = limb(0.18, 0.55, 0.2, 0.16, 0.55, pantsMat);
+for (const a of [armL, armR]) {
+  box(0.15, 0.04, 0.15, cyanMat, 0, -0.52, 0, a);   // neon cuff
+  box(0.12, 0.1, 0.12, skinMat, 0, -0.63, 0, a);    // hand
+}
+for (const l of [legL, legR]) {
+  box(0.2, 0.1, 0.3, eyeMat, 0, -0.5, -0.04, l);    // shoe, toe toward -z
+}
+
+function charEdges(geo, parent, y) {
   const e = new THREE.LineSegments(
     new THREE.EdgesGeometry(geo),
     new THREE.LineBasicMaterial({ color: 0x00e5ff })
   );
   e.position.y = y;
-  character.add(e);
+  parent.add(e);
   return e;
 }
-const bodyEdges = charEdges(bodyGeo, 0.65);
-const headEdges = charEdges(headGeo, 1.35);
-const visor = new THREE.Mesh(
-  new THREE.BoxGeometry(0.3, 0.08, 0.02),
-  new THREE.MeshBasicMaterial({ color: 0xff2d78 })
-);
-visor.position.set(0, 1.38, -0.22);
-character.add(visor);
+const bodyEdges = charEdges(new THREE.BoxGeometry(0.6, 0.75, 0.38), character, TORSO_Y);
+const headEdges = charEdges(new THREE.BoxGeometry(0.4, 0.4, 0.4), headRig, 1.55);
 // Start just behind the monument billboard so it greets the player.
 character.position.set(0, 0, -57);
 scene.add(character);
@@ -205,12 +250,15 @@ function update(dt) {
     character.rotation.y += diff * Math.min(1, dt * 12);
 
     walkPhase += dt * 10;
-    const bob = Math.sin(walkPhase) * 0.05;
-    body.position.y = 0.65 + bob;
-    head.position.y = 1.35 + bob;
+    const swing = Math.sin(walkPhase);
+    legL.rotation.x = swing * 0.6;
+    legR.rotation.x = -swing * 0.6;
+    armL.rotation.x = -swing * 0.45;
+    armR.rotation.x = swing * 0.45;
+    const bob = Math.abs(Math.cos(walkPhase)) * 0.04;
+    body.position.y = TORSO_Y + bob;
     bodyEdges.position.y = body.position.y;
-    headEdges.position.y = head.position.y;
-    visor.position.y = head.position.y + 0.03;
+    headRig.position.y = bob;
 
     // kiosk trigger zones: open on entry, close on exit (re-arm on re-entry)
     const id = inTrigger(p.x, p.z);
@@ -221,6 +269,13 @@ function update(dt) {
       lastTriggerId = null;
       if (panelOpen !== null) closePanel();
     }
+  } else {
+    // settle limbs back to rest when not moving
+    const k = Math.max(0, 1 - dt * 8);
+    for (const l of [armL, armR, legL, legR]) l.rotation.x *= k;
+    body.position.y = TORSO_Y;
+    bodyEdges.position.y = TORSO_Y;
+    headRig.position.y = 0;
   }
 
   // camera follows the character smoothly
@@ -230,7 +285,7 @@ function update(dt) {
     new THREE.Vector3().addVectors(camTarget, CAM_OFFSET),
     Math.min(1, dt * 5)
   );
-  camera.lookAt(camTarget.x, 1.2, camTarget.z);
+  camera.lookAt(camTarget.x, 3.4, camTarget.z);
 }
 
 renderer.setAnimationLoop(() => {
