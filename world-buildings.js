@@ -8,7 +8,11 @@ export const triggers = [];
 
 // Building slots drawn with GLTF models from assets3d/ (see world-assets.js)
 // instead of the procedural box; their colliders are still pushed below.
-export const GLB_SLOTS = new Set([1, 3, 13, 17]);
+// Slots chosen so no kiosk banner stands in front of the model while walking:
+// bank (2, left) ends before the about kiosk (-24), bar (14, right) ends
+// before the profile kiosk (-8); store (16) and pharmacy (17) sit on the
+// right after the profile kiosk and end before the contacts kiosk (24).
+export const GLB_SLOTS = new Set([2, 14, 16, 17]);
 
 const NEON = [0xff2d78, 0x00e5ff, 0xffd166, 0xb967ff, 0x05ffa1];
 const neon = (i) => NEON[i % NEON.length];
@@ -44,8 +48,9 @@ export function createGround(scene) {
   base.rotation.x = -Math.PI / 2;
   scene.add(base);
 
-  // asphalt tile from assets3d: crosswalk + lane markings, repeated along z
-  const roadTex = new THREE.TextureLoader().load('./assets3d/road.png');
+  // asphalt tile from assets3d: plain surface, no markings (pedestrian street).
+  // ?v= busts the browser cache after the crosswalk stripes were removed
+  const roadTex = new THREE.TextureLoader().load('./assets3d/road.png?v=2');
   roadTex.colorSpace = THREE.SRGBColorSpace;
   roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
   roadTex.repeat.set(1, 6);

@@ -8,13 +8,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const loader = new GLTFLoader();
 const BASE = './assets3d/GLTF/';
 
-// Building spots: front face flush with the facade plane (x = ±7), facing the
-// street. [file, x, z, rotY] — rotY chosen so each model's front faces +x/-x.
+// Building spots: [file, x, z, rotY]. Each model sits centered on its GLB slot
+// (see the seeded layout in world-buildings.js) with the front flush against
+// the facade plane x = ±7, facing the street and away from the info kiosks.
 const BUILDING_SPOTS = [
-  ['bank.glb', -12.32, -20.31, -Math.PI / 2],   // front -z  -> +x (left row)
-  ['pharmacy.glb', -11.93, -44.4, 0],           // front +x  (left row)
-  ['bar.glb', 11.55, -20.4, -Math.PI / 2],      // front +z  -> -x (right row)
-  ['store.glb', 11.62, 32.4, 0]                 // front -x  (right row)
+  ['bank.glb', -13.0, -32.6, -Math.PI / 2],     // slot 2  (left);  front (sign) on local -z, extends to -6 → center -13 puts it at x=-7
+  ['bar.glb', 11.5, -22.7, Math.PI],            // slot 14 (right); sign on local +x → π faces -x (the street)
+  ['store.glb', 11.5, 5.6, Math.PI],            // slot 16 (right); after the profile kiosk (z=-8)
+  ['pharmacy.glb', 11.5, 17.2, Math.PI]         // slot 17 (right); after the store, before the contacts kiosk (z=24)
 ];
 
 // Street props: [file, x, z, rotY]. Kept off the walking lane and without
