@@ -3,123 +3,204 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Davide Laganà | Home</title>
+  <title>Davide Laganà | Terminal</title>
   <link rel="icon" href="data:,">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    :root {
+      --bg: #050505;
+      --panel: #0a0a0a;
+      --text: #00ff41;
+      --text-dim: #00882a;
+      --border: #003300;
+      --accent: #00ff41;
+      --accent-hover: #00cc33;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Courier New", Courier, monospace;
+      height: 100%;
+      overflow-x: hidden;
+    }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 20px;
     }
-    header {
-      margin-bottom: 48px;
-      text-align: center;
+    /* Scanlines CRT */
+    body::before {
+      content: " ";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      background-size: 100% 4px, 3px 100%;
+      pointer-events: none;
+      z-index: 10;
+      mix-blend-mode: multiply;
     }
-    h1 {
-      font-size: 2.5rem;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      margin-bottom: 8px;
-      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    p.subtitle {
-      color: #94a3b8;
-      font-size: 1.1rem;
-    }
-    .menu {
+    /* Cornice monitor vintage */
+    .monitor {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      background: #111;
+      border: 14px solid #333;
+      border-radius: 6px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,255,65,0.05);
+      padding: 24px 20px 40px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      align-items: center;
+      gap: 24px;
+    }
+    .monitor::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(0,255,65,0.03) 0%, rgba(0,0,0,0.4) 90%);
+      pointer-events: none;
+      z-index: 1;
+      border-radius: 4px;
+    }
+    .brand {
+      z-index: 2;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .brand h1 {
+      font-size: 1.6rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin: 0;
+      text-shadow: 0 0 8px var(--text), 0 0 12px var(--text);
+      animation: flicker 3s infinite alternate;
+    }
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      margin: 4px 0 0;
+      letter-spacing: 1px;
+    }
+    .menu {
+      z-index: 2;
       width: 100%;
       max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     a.menu-link {
       position: relative;
       display: block;
-      padding: 22px 28px;
-      border-radius: 16px;
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      color: #f8fafc;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
       text-decoration: none;
-      font-size: 1.15rem;
-      font-weight: 600;
-      text-align: center;
-      transition: all 0.25s ease;
-      backdrop-filter: blur(8px);
+      font-size: 1.05rem;
+      text-align: left;
+      transition: all 0.15s ease;
+      outline: none;
+    }
+    a.menu-link::before {
+      content: ">";
+      margin-right: 10px;
+      color: var(--text-dim);
     }
     a.menu-link:hover {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.1);
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      background: #0d0d0d;
+      color: var(--accent-hover);
+      text-shadow: 0 0 6px var(--accent);
+      transform: translateX(4px);
     }
-    a.menu-link:active { transform: translateY(0); }
-    a.menu-link.disabled {
-      opacity: 0.6;
-      pointer-events: none;
-      border-style: dashed;
+    a.menu-link:active {
+      transform: translateX(0);
     }
     .badge {
-      display: inline-block;
-      margin-left: 10px;
-      font-size: 0.8rem;
-      padding: 2px 8px;
-      border-radius: 10px;
-      background: #334155;
-      color: #94a3b8;
+      float: right;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
     }
-    .badge.coming { background: #1e293b; color: #64748b; }
     .divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, #334155, transparent);
-      margin: 32px 0;
       width: 100%;
       max-width: 420px;
+      height: 1px;
+      background: var(--border);
+      margin: 24px 0;
+      border: none;
     }
     footer {
-      margin-top: 48px;
-      color: #64748b;
-      font-size: 0.85rem;
+      z-index: 2;
+      color: var(--text-dim);
+      font-size: 0.75rem;
       text-align: center;
+      letter-spacing: 1px;
+      text-transform: uppercase;
     }
-    footer a { color: #38bdf8; text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
+    footer a {
+      color: var(--text);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+    }
+    footer a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent);
+    }
+    /* Cursore lampeggiante */
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1em;
+      background: var(--text);
+      animation: blink 1s steps(1) infinite;
+      vertical-align: text-bottom;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes flicker { 0% { opacity: 0.95; } 100% { opacity: 1; } }
+    @media (max-width: 480px) {
+      .monitor { padding: 16px 12px 32px; border-width: 10px; }
+      .brand h1 { font-size: 1.3rem; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Davide Laganà</h1>
-    <p class="subtitle">Software Engineer · Portfolio</p>
-  </header>
+  <div class="monitor">
+    <div class="brand">
+      <h1>DAVIDE LAGANÀ<span class="cursor"></span></h1>
+      <p>SOFTWARE ENGINEER · PORTFOLIO TERMINAL</p>
+    </div>
 
-  <nav class="menu">
-    <a href="classic.html" class="menu-link">
-      Sito Classico
-      <span class="badge">portfolio</span>
-    </a>
-    <a href="world-3d.html" class="menu-link">
-      Versione 3D
-      <span class="badge">mondo interattivo</span>
-    </a>
-    <a href="2d.html" class="menu-link">
-      Versione 2D
-      <span class="badge">gioco Zelda-like</span>
-    </a>
-  </nav>
+    <nav class="menu">
+      <a href="classic.html" class="menu-link">
+        SITO CLASSICO
+        <span class="badge">PORTFOLIO</span>
+      </a>
+      <a href="world-3d.html" class="menu-link">
+        VERSIONE 3D
+        <span class="badge">MONDO INTERATTIVO</span>
+      </a>
+      <a href="2d.html" class="menu-link">
+        VERSIONE 2D
+        <span class="badge">GIOCO ZELDA-LIKE</span>
+      </a>
+    </nav>
 
-  <footer>
-    &copy; 2026 Davide Laganà · <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
-  </footer>
+    <hr class="divider">
+
+    <footer>
+      &copy; 2026 DAVIDE LAGANÀ &nbsp;·&nbsp;
+      <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GITHUB</a>
+    </footer>
+  </div>
 </body>
 </html>
