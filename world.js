@@ -279,7 +279,7 @@ function update(dt) {
   }
 
   // camera follows the character smoothly
-  updateNPCs(npcs, dt, character.position);
+  updateNPCs(npcs, dt);
   camTarget.set(character.position.x, 0, character.position.z);
   camera.position.lerp(
     new THREE.Vector3().addVectors(camTarget, CAM_OFFSET),
