@@ -436,6 +436,13 @@
     .win-stats strong { color: var(--paper); }
     .trophy-emoji { font-size: 1.8rem; line-height: 1; display: block; margin-bottom: 2px; }
 
+    /* Overlay informazioni rivelate da un tesoro (sopra la schermata di vittoria:
+       al 4° tesoro l'overlay resta leggibile e la vittoria si vede alla chiusura) */
+    #treasureInfoOverlay { z-index: 35; }
+    #treasureInfoText { font-size: 0.92rem; line-height: 1.55; color: #e2e8f0; margin-bottom: 4px; }
+    #treasureInfoText a { color: var(--sky); font-weight: 700; }
+    #treasureInfoText a:hover { color: #7dd3fc; }
+
     @media (max-width: 560px) {
       .profile-grid { grid-template-columns: 1fr; }
       .panel { padding: 15px 16px; }
@@ -569,6 +576,18 @@
       </div>
     </div>
 
+    <!-- Informazioni rivelate alla raccolta di un tesoro (about/profile/config/contact) -->
+    <div class="overlay hidden" id="treasureInfoOverlay">
+      <div class="panel">
+        <p class="eyebrow" id="treasureInfoEyebrow">Tesoro raccolto</p>
+        <h2 id="treasureInfoTitle">Tesoro about — Chi sono</h2>
+        <p id="treasureInfoText"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="treasureInfoCloseBtn">Chiudi</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Controlli touch: spada + azione a sinistra, D-pad in basso a destra -->
     <div class="touch-controls" id="touchControls">
       <div class="touch-left">
@@ -644,6 +663,26 @@ const TREASURE_META = {
   config:  { emoji: "⚙️", color: "#fbbf24" },
   contact: { emoji: "✉️", color: "#34d399" },
 };
+/* Informazioni su Davide Laganà rivelate da ciascun tesoro quando viene raccolto:
+   il titolo dell'overlay è "Tesoro <id> — <title>" (es. "Tesoro about — Chi sono") */
+const TREASURE_INFO = {
+  about: {
+    title: "Chi sono",
+    html: "Software Engineer con oltre 5 anni di esperienza presso NTT DATA Italia.",
+  },
+  profile: {
+    title: "Profilo",
+    html: "Certificazione Microsoft Azure AZ-900<br>Università di Pisa · BSc Computer Science",
+  },
+  config: {
+    title: "Skill",
+    html: "Linguaggi: C# / TypeScript / SQL<br>Framework: Angular / .NET<br>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server",
+  },
+  contact: {
+    title: "Contatti",
+    html: 'GitHub: <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">LaganaDavide</a><br>LinkedIn: <a href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">Davide Laganà</a>',
+  },
+};
 const VILLAIN_MSG = "Per avere tutte le informazioni su Davide Laganà dovrai risolvere gli indovinelli del labirinto. Raccogli i 4 tesori: about, profile, config, contact.";
 
 /* ---------------- Elementi DOM ---------------- */
@@ -661,6 +700,11 @@ const el = {
   startOverlay: document.getElementById("startOverlay"),
   pauseOverlay: document.getElementById("pauseOverlay"),
   victoryOverlay: document.getElementById("victoryOverlay"),
+  treasureInfoOverlay: document.getElementById("treasureInfoOverlay"),
+  treasureInfoEyebrow: document.getElementById("treasureInfoEyebrow"),
+  treasureInfoTitle: document.getElementById("treasureInfoTitle"),
+  treasureInfoText: document.getElementById("treasureInfoText"),
+  treasureInfoCloseBtn: document.getElementById("treasureInfoCloseBtn"),
   finalTime: document.getElementById("finalTime"),
   finalGems: document.getElementById("finalGems"),
   finalTreasures: document.getElementById("finalTreasures"),
@@ -993,8 +1037,9 @@ function buildMap() {
   const startTy = MAP_H - 1;                 // 19 con MAP_H=20
   grid[startTy][startTx] = ".";              // la cella di partenza è pavimento
   const startPos = tileCenter(startTx, startTy);
-  // Il personaggio malvagio attende il giocatore subito davanti all'ingresso (a nord)
-  const villain = { ...tileCenter(startTx, startTy - 1), tx: startTx, ty: startTy - 1 };
+  // Il personaggio malvagio attende il giocatore davanti all'ingresso (a nord),
+  // un quadrato più su: due tile a nord del punto di partenza
+  const villain = { ...tileCenter(startTx, startTy - 2), tx: startTx, ty: startTy - 2 };
 
   // Slime pattuglianti (zone ampie: il giocatore può passarci accanto — o colpirli con la spada)
   const slimes = [
@@ -1022,6 +1067,7 @@ let toastTimer = null;
 let bumpCooldown = 0;
 let visited = [];      // fog of war: tile già viste almeno una volta
 let villainTalkT = 0;  // secondi residui del messaggio del malvagio all'ingresso
+let treasureInfoOpen = false; // overlay informazioni tesoro aperto: update in pausa finché è aperto
 
 function resetGame() {
   world = buildMap();
@@ -1040,6 +1086,8 @@ function resetGame() {
   villainTalkT = 0;
   visited = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
   updateFog(); // all'inizio è visibile solo il raggio intorno al punto di ingresso
+  treasureInfoOpen = false;
+  el.treasureInfoOverlay.classList.add("hidden");
   el.touchInteract.classList.remove("ready");
   updateHUD();
 }
@@ -1101,7 +1149,7 @@ function showToast(msg, ms) {
 
 /* Sincronizza controlli touch e pulsante pausa con lo stato di gioco */
 function syncStateUI() {
-  el.touchControls.classList.toggle("playing", state === "playing");
+  el.touchControls.classList.toggle("playing", state === "playing" && !treasureInfoOpen);
   const paused = state === "paused";
   el.pauseBtn.textContent = paused ? "▶" : "⏸";
   el.pauseBtn.setAttribute("aria-label", paused ? "Riprendi" : "Pausa");
@@ -1151,6 +1199,7 @@ window.addEventListener("keydown", (e) => {
   if (PREVENT.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
+  if (e.code === "Escape" && treasureInfoOpen) { closeTreasureInfo(); return; }
   if (e.code === "KeyE") tryInteract();
   if (e.code === "Space" || e.code === "KeyZ") tryAttack();
   if (e.code === "KeyP") togglePause();
@@ -1222,7 +1271,7 @@ function activateLever() {
 
 function tryInteract() {
   initAudio();
-  if (state !== "playing" || !world) return;
+  if (state !== "playing" || !world || treasureInfoOpen) return;
   if (nearLever() && !world.lever.on) activateLever();
 }
 
@@ -1241,7 +1290,7 @@ function facingVec() {
    (le porte si aprono anche senza chiave) e aziona la leva a portata. */
 function tryAttack() {
   initAudio();
-  if (state !== "playing" || !world || !player) return;
+  if (state !== "playing" || !world || !player || treasureInfoOpen) return;
   if (player.attackCooldown > 0) return;
   player.attackTimer = ATTACK_DUR;
   player.attackCooldown = ATTACK_CD;
@@ -1319,6 +1368,31 @@ function tryOpenTouchedDoors() {
   }
 }
 
+/* Overlay con le informazioni rivelate dal tesoro appena raccolto.
+   Finché è aperto il gioco resta fermo (vedi loop principale); si chiude
+   con il pulsante Chiudi, cliccando fuori dal pannello o con Esc. */
+function showTreasureInfo(id) {
+  const info = TREASURE_INFO[id];
+  if (!info) return;
+  el.treasureInfoEyebrow.textContent = "Tesoro raccolto · " + treasuresGot() + "/4";
+  el.treasureInfoTitle.textContent = "Tesoro " + id + " — " + info.title;
+  el.treasureInfoText.innerHTML = info.html;
+  el.treasureInfoOverlay.classList.remove("hidden");
+  treasureInfoOpen = true;
+  syncStateUI();
+  if (el.treasureInfoCloseBtn && el.treasureInfoCloseBtn.focus) {
+    try { el.treasureInfoCloseBtn.focus({ preventScroll: true }); } catch (e) { el.treasureInfoCloseBtn.focus(); }
+  }
+}
+function closeTreasureInfo() {
+  if (!treasureInfoOpen && el.treasureInfoOverlay.classList.contains("hidden")) return;
+  el.treasureInfoOverlay.classList.add("hidden");
+  treasureInfoOpen = false;
+  syncStateUI();
+  // Al 4° tesoro la schermata di vittoria è già stata mostrata sotto questo
+  // overlay (winGame in checkPickups): chiudendo qui, la vittoria diventa visibile.
+}
+
 function checkPickups() {
   for (const it of world.items) {
     if (it.taken) continue;
@@ -1336,8 +1410,11 @@ function checkPickups() {
         flags.treasures[it.id] = true;
         sfx.treasure();
         const got = treasuresGot();
-        showToast(TREASURE_META[it.id].emoji + " Tesoro " + it.id + " raccolto! (" + got + "/4)", 3400);
         updateHUD();
+        // Invece del semplice toast: overlay con le informazioni del tesoro.
+        // Al 4° tesoro si mostra comunque anche la schermata di vittoria
+        // (sotto l'overlay, z-index minore: si vedrà chiudendo questo overlay).
+        showTreasureInfo(it.id);
         if (got >= 4) { winGame(); return; }
       }
       updateHUD();
@@ -1551,33 +1628,100 @@ function drawKeyShape(x, y, color, rot, scale) {
   g.restore();
 }
 
-/* Tesoro raccoglibile: alone colorato, texture in medaglione, emoji e nome */
+/* Tesoro raccoglibile: forziere pixel-art procedurale (Canvas API) con alone
+   pulsante del colore del tesoro (TREASURE_META[it.id].color) ed etichetta.
+   Il contenitore è uguale per tutti e 4 i tesori (about/profile/config/contact):
+   corpo marrone scuro #5d4037, coperchio bombato più scuro #4e342e a gradoni,
+   strisce di rinforzo e rifiniture dorate #d4a017/#fbbf24, chiusura centrale
+   dorata con serratura. Coordinate intere e rettangoli pieni: effetto pixel-art. */
 function drawTreasure(it, t) {
   const g = ctx;
   const meta = TREASURE_META[it.id];
-  const cy = it.y + Math.sin(t * 2.5 + it.x) * 3;
-  const cropKey = "treasure" + it.id.charAt(0).toUpperCase() + it.id.slice(1);
+  const bob = Math.sin(t * 2.5 + it.x) * 3;
+  const cy = it.y + bob;
   g.save();
-  // alone pulsante del tesoro
+  // alone pulsante del tesoro (colore proprio di ciascun tesoro)
   g.globalAlpha = 0.20 + 0.08 * Math.sin(t * 4);
   g.fillStyle = meta.color;
-  g.beginPath(); g.arc(it.x, cy, 25, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(it.x, cy, 26, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 1;
-  // medaglione con la texture Hyptosis (fallback: alone + emoji, qui sotto)
-  g.save();
-  g.beginPath(); g.arc(it.x, cy, 19, 0, Math.PI * 2); g.clip();
-  drawCrop(CROPS[cropKey], it.x - 19, cy - 19, 38, 38, 0.9);
-  g.fillStyle = "rgba(15,23,42,0.25)";
-  g.fillRect(it.x - 19, cy - 19, 38, 38);
-  g.restore();
-  g.beginPath(); g.arc(it.x, cy, 19, 0, Math.PI * 2);
-  g.strokeStyle = meta.color; g.lineWidth = 2.5; g.stroke();
-  // icona del tesoro
-  g.font = "21px system-ui, sans-serif";
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(meta.emoji, it.x, cy + 1);
-  // etichetta con il nome (about / profile / config / contact)
+  // ombra sotto il forziere
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.beginPath(); g.ellipse(it.x, cy + 17, 20, 5, 0, 0, Math.PI * 2); g.fill();
+
+  // --- Forziere pixel-art: 38x30 px centrato su (it.x, cy) ---
+  const w = 38, lidH = 12, bodyH = 18;
+  const x = Math.round(it.x - w / 2);
+  const topY = Math.round(cy - (lidH + bodyH) / 2 + 1); // coperchio: topY..topY+12, corpo: +12..+30
+  const seamY = topY + lidH;
+  const cx = x + w / 2;
+
+  // Corpo in legno marrone scuro con ombreggiatura inferiore
+  g.fillStyle = "#5d4037";
+  g.fillRect(x, seamY, w, bodyH);
+  g.fillStyle = "#3e2723";
+  g.fillRect(x, seamY + bodyH - 4, w, 4);
+  // venature verticali tra le assi del corpo
+  g.fillStyle = "rgba(0,0,0,0.22)";
+  g.fillRect(x + 13, seamY, 2, bodyH - 4);
+  g.fillRect(x + 24, seamY, 2, bodyH - 4);
+  // contorno del corpo
+  g.strokeStyle = "#1b0f0a"; g.lineWidth = 2;
+  g.strokeRect(x + 1, seamY + 1, w - 2, bodyH - 2);
+
+  // Coperchio leggermente più scuro, bombato a gradoni (pixel-art)
+  g.fillStyle = "#8d6e63"; // luce sul gradone superiore
+  g.fillRect(x + 10, topY, w - 20, 1);
+  g.fillStyle = "#4e342e";
+  g.fillRect(x + 10, topY, w - 20, 3);
+  g.fillRect(x + 5, topY + 3, w - 10, 3);
+  g.fillRect(x, topY + 6, w, lidH - 6);
+  g.fillStyle = "rgba(0,0,0,0.22)"; // assi del coperchio
+  g.fillRect(x + 13, topY + 6, 2, lidH - 6);
+  g.fillRect(x + 24, topY + 6, 2, lidH - 6);
+
+  // Rifinitura dorata lungo la giuntura coperchio/corpo
+  g.fillStyle = "#d4a017";
+  g.fillRect(x, seamY - 1, w, 3);
+  g.fillStyle = "#fbbf24";
+  g.fillRect(x, seamY - 1, w, 1);
+
+  // Strisce di rinforzo dorate verticali (seguono i gradoni del coperchio)
+  g.fillStyle = "#d4a017";
+  g.fillRect(x + 11, topY, 5, 3);        // gradone alto, sinistra
+  g.fillRect(x + 8, topY + 3, 5, 3);
+  g.fillRect(x + 6, topY + 6, 5, lidH + bodyH - 6);
+  g.fillRect(x + w - 16, topY, 5, 3);    // gradone alto, destra
+  g.fillRect(x + w - 13, topY + 3, 5, 3);
+  g.fillRect(x + w - 11, topY + 6, 5, lidH + bodyH - 6);
+  g.fillStyle = "#fbbf24"; // filo di luce sul bordo sinistro delle strisce
+  g.fillRect(x + 11, topY, 1, 3);
+  g.fillRect(x + 8, topY + 3, 1, 3);
+  g.fillRect(x + 6, topY + 6, 1, lidH + bodyH - 6);
+  g.fillRect(x + w - 16, topY, 1, 3);
+  g.fillRect(x + w - 13, topY + 3, 1, 3);
+  g.fillRect(x + w - 11, topY + 6, 1, lidH + bodyH - 6);
+  // Rivetti scuri sulle strisce
+  g.fillStyle = "#3e2723";
+  g.fillRect(x + 8, topY + 8, 2, 2);
+  g.fillRect(x + 8, seamY + 9, 2, 2);
+  g.fillRect(x + w - 9, topY + 8, 2, 2);
+  g.fillRect(x + w - 9, seamY + 9, 2, 2);
+
+  // Chiusura centrale dorata a cavallo della giuntura, con serratura
+  g.fillStyle = "#fbbf24";
+  g.fillRect(cx - 6, seamY - 3, 12, 12);
+  g.strokeStyle = "#7c5a00"; g.lineWidth = 2;
+  g.strokeRect(cx - 5, seamY - 2, 10, 10);
+  g.fillStyle = "#d4a017";
+  g.fillRect(cx - 4, seamY - 1, 8, 8);
+  g.fillStyle = "#27160f"; // foro della serratura
+  g.beginPath(); g.arc(cx, seamY + 2, 2.4, 0, Math.PI * 2); g.fill();
+  g.fillRect(cx - 1, seamY + 2, 2, 4);
+
+  // etichetta con il nome (about / profile / config / contact) sotto il forziere
   g.font = "700 11px system-ui, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
   const tw = g.measureText(it.id).width + 14;
   g.fillStyle = "rgba(15,23,42,0.88)";
   g.strokeStyle = meta.color; g.lineWidth = 1.2;
@@ -2198,6 +2342,7 @@ function startGame() {
   el.startOverlay.classList.add("hidden");
   el.victoryOverlay.classList.add("hidden");
   el.pauseOverlay.classList.add("hidden");
+  el.treasureInfoOverlay.classList.add("hidden"); // resetGame ha già azzerato treasureInfoOpen
   syncStateUI();
   showToast("👹 " + VILLAIN_MSG, 6500);
 }
@@ -2207,6 +2352,7 @@ function restart() {
 }
 
 function togglePause() {
+  if (treasureInfoOpen) return; // con l'overlay tesoro aperto la pausa resta sotto: non attivarla
   if (state === "playing") {
     state = "paused";
     el.pauseOverlay.classList.remove("hidden");
@@ -2216,6 +2362,12 @@ function togglePause() {
   }
   syncStateUI();
 }
+
+/* Overlay tesoro: si chiude con il pulsante Chiudi o cliccando fuori dal pannello */
+el.treasureInfoCloseBtn.addEventListener("click", closeTreasureInfo);
+el.treasureInfoOverlay.addEventListener("click", (e) => {
+  if (e.target === el.treasureInfoOverlay) closeTreasureInfo();
+});
 
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
@@ -2237,7 +2389,7 @@ let lastTime = performance.now();
 function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
-  if (state === "playing") update(dt);
+  if (state === "playing" && !treasureInfoOpen) update(dt); // fermo mentre l'overlay tesoro è aperto
   render(now / 1000);
   requestAnimationFrame(loop);
 }
