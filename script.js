@@ -1,25 +1,55 @@
 document.addEventListener('DOMContentLoaded', function() {
+  // Mobile navigation (hamburger menu)
+  const navToggle = document.getElementById('navToggle');
+  const navMenu = document.getElementById('navMenu');
+
+  function closeMobileMenu() {
+    document.body.classList.remove('nav-open');
+    if (navToggle) {
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.setAttribute('aria-label', 'Apri menu');
+      navToggle.textContent = '☰';
+    }
+  }
+
+  if (navToggle) {
+    navToggle.addEventListener('click', function() {
+      const isOpen = document.body.classList.toggle('nav-open');
+      navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      navToggle.setAttribute('aria-label', isOpen ? 'Chiudi menu' : 'Apri menu');
+      navToggle.textContent = isOpen ? '✕' : '☰';
+    });
+  }
+
+  // Close the mobile menu when returning to the desktop layout
+  window.addEventListener('resize', function() {
+    if (window.innerWidth > 768) {
+      closeMobileMenu();
+    }
+  });
+
   // Smooth scrolling for navigation links
   const navLinks = document.querySelectorAll('nav a');
-  
+
   navLinks.forEach(link => {
     link.addEventListener('click', function(e) {
+      // Close the mobile menu when a link is clicked
+      closeMobileMenu();
+
       const href = this.getAttribute('href');
       if (href && href.startsWith('#')) {
-        const target = document.querySelector(href);
-        if (target) {
+        if (href.length > 1) {
+          const target = document.querySelector(href);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        } else {
           e.preventDefault();
-          target.scrollIntoView({ behavior: 'smooth' });
         }
         return;
       }
-      e.preventDefault();
-      
-      console.log('Navigating to:', this.textContent);
-
-      const targetId = this.getAttribute('href').substring(1);
-      const targetSection = document.getElementById(targetId);
-      targetSection.scrollIntoView({ behavior: 'smooth' });
+      // Non-anchor link (e.g. Mondo 3D): let the browser navigate
     });
   });
   
