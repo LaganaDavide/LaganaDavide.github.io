@@ -138,6 +138,10 @@ nav a:hover {
   align-items: center;
 }
 
+.mobile-only {
+  display: none;
+}
+
 .lang {
   font-size: 0.9em;
   color: #00ff00;
@@ -722,6 +726,56 @@ nav a:hover {
     color: #00ff00;
     font-size: 1.1em;
     border-radius: 0;
+  }
+
+  .desktop-only {
+    display: none;
+  }
+
+  .mobile-only {
+    display: block;
+  }
+
+  body.nav-open .nav-menu .cyberpunk-btn {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 14px 32px;
+    margin: 0;
+    color: #00ff00;
+    border: 1px solid #00ff00;
+    background: #181818;
+    font-size: 1.1em;
+    text-align: left;
+    border-radius: 0;
+  }
+
+  body.nav-open .nav-menu .lang {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 14px 32px;
+    margin: 0;
+    color: #00ff00;
+    border: 1px solid #00ff00;
+    background: #181818;
+    font-size: 1.1em;
+    border-radius: 0;
+  }
+
+  body.cyberpunk-theme.nav-open .nav-menu .cyberpunk-btn {
+    color: #00ffff !important;
+    border: 1px solid #ff00ff !important;
+    background: rgba(0, 0, 0, 0.3) !important;
+  }
+
+  body.cyberpunk-theme.nav-open .nav-menu .lang {
+    color: #ff00ff !important;
+    border: 1px solid #ff00ff !important;
+    background: rgba(0, 0, 0, 0.3) !important;
+    box-shadow: 0 0 5px #00ffff !important;
   }
 
   body.nav-open {

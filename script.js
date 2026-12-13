@@ -72,38 +72,50 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
   
-  // Language toggle
-  const langToggle = document.querySelector('.lang');
-  if (langToggle) {
+  // Language toggle (desktop and mobile copies inside the hamburger menu)
+  const langToggles = document.querySelectorAll('.lang');
+  langToggles.forEach(langToggle => {
     langToggle.addEventListener('click', function() {
-      // Toggle between languages
+      // Toggle between languages, keeping both copies in sync
       const currentText = this.textContent;
-      if (currentText.includes('En | It')) {
-        this.textContent = 'It | En';
-        console.log('Switched to Italian');
-      } else {
-        this.textContent = 'En | It';
-        console.log('Switched to English');
-      }
+      const nextText = currentText.includes('En | It') ? 'It | En' : 'En | It';
+      langToggles.forEach(el => {
+        el.textContent = nextText;
+      });
+      console.log(nextText === 'It | En' ? 'Switched to Italian' : 'Switched to English');
     });
-  }
-  
-  // Cyberpunk theme toggle
-  const cyberpunkBtn = document.getElementById('cyberpunk-toggle');
-  if (cyberpunkBtn) {
+  });
+
+  // Cyberpunk theme toggle (desktop and mobile copies)
+  const cyberpunkBtns = document.querySelectorAll('#cyberpunk-toggle, #cyberpunk-toggle-mobile');
+  cyberpunkBtns.forEach(cyberpunkBtn => {
     cyberpunkBtn.addEventListener('click', function() {
       document.body.classList.toggle('cyberpunk-theme');
-      
-      // Change button text based on theme
-      if (document.body.classList.contains('cyberpunk-theme')) {
-        this.textContent = 'DEFAULT';
-        this.title = 'Switch to Default Theme';
-      } else {
-        this.textContent = 'CYBERPUNK';
-        this.title = 'Switch to Cyberpunk Theme';
-      }
+
+      // Change button text on both copies based on theme
+      const isCyberpunk = document.body.classList.contains('cyberpunk-theme');
+      cyberpunkBtns.forEach(btn => {
+        btn.textContent = isCyberpunk ? 'DEFAULT' : 'CYBERPUNK';
+        btn.title = isCyberpunk ? 'Switch to Default Theme' : 'Switch to Cyberpunk Theme';
+      });
+    });
+  });
+
+  // Close the mobile menu when a control inside it is clicked
+  // ('nav a' does not cover button/div controls)
+  const cyberpunkToggleMobile = document.querySelector('#cyberpunk-toggle-mobile');
+  if (cyberpunkToggleMobile) {
+    cyberpunkToggleMobile.addEventListener('click', function() {
+      closeMobileMenu();
     });
   }
+
+  const mobileLangToggles = document.querySelectorAll('.lang.mobile-only');
+  mobileLangToggles.forEach(langToggle => {
+    langToggle.addEventListener('click', function() {
+      closeMobileMenu();
+    });
+  });
   
   // Simple animation for hero section
   const heroSection = document.querySelector('.hero');
