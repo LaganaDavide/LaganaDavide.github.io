@@ -2,141 +2,174 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- viewport mobile: niente zoom accidentale, ritagli coperti dalle safe-area -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
   <title>Davide Laganà | Versione 2D — Il Labirinto</title>
   <link rel="icon" href="data:,">
   <style>
+    :root {
+      --bg: #0f172a;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --paper: #f8fafc;
+      --slate: #94a3b8;
+      --panel: rgba(15, 23, 42, 0.72);
+      --line: rgba(148, 163, 184, 0.28);
+    }
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;               /* niente scroll: il gioco è a schermo intero */
+      overscroll-behavior: none;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      min-height: 100vh;
+      background: var(--bg);
+      color: var(--paper);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ---------- Palcoscenico a schermo intero ---------- */
+    .stage-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;                 /* altezza reale sui browser mobile moderni */
+      overflow: hidden;
+      background: var(--bg);
+      line-height: 0;
+      touch-action: none;             /* blocca pull-to-refresh / scroll durante il gioco */
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    canvas#game {
+      position: absolute;
+      inset: 0;
+      display: block;
+      touch-action: none;
+    }
+
+    /* ---------- HUD compatto negli angoli superiori ---------- */
+    .hud {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      z-index: 20;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding: 20px 16px 32px;
+      gap: 6px;
+      pointer-events: none;           /* il resto dell'HUD non blocca il gioco */
+      line-height: 1.3;
     }
-
-    /* ---------- Header ---------- */
-    header {
-      width: 100%;
-      max-width: 980px;
-      display: flex;
+    .hud-left {
+      left: calc(env(safe-area-inset-left, 0px) + 8px);
+      align-items: flex-start;
+      max-width: min(46vw, 350px);
+    }
+    .hud-right {
+      right: calc(env(safe-area-inset-right, 0px) + 8px);
       align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+      max-width: min(54vw, 430px);
     }
-    h1 {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    p.subtitle { color: #94a3b8; font-size: 0.98rem; margin-top: 2px; }
-    .btn {
-      display: inline-block;
-      padding: 10px 20px;
-      border-radius: 12px;
-      background: #38bdf8;
-      color: #0f172a;
-      text-decoration: none;
+
+    /* "Torna alla home": piccola e discreta, sempre raggiungibile */
+    .home-link {
+      pointer-events: auto;
+      font-size: 11px;
       font-weight: 700;
-      font-size: 0.95rem;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.25s ease;
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0.85;
     }
-    .btn:hover { background: #7dd3fc; transform: translateY(-2px); }
-    .btn.ghost {
-      background: rgba(30, 41, 59, 0.6);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.35);
+    .home-link:hover, .home-link:focus-visible { opacity: 1; color: var(--sky); border-color: var(--sky); }
+
+    #objectiveText {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--paper);
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
     }
-    .btn.ghost:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
-    .btn.indigo { background: #818cf8; }
-    .btn.indigo:hover { background: #a5b4fc; }
+    #objectiveText .obj-label { color: var(--sky); font-weight: 800; }
 
-    /* ---------- Layout gioco ---------- */
-    .game-shell { width: 100%; max-width: 980px; }
-
-    /* HUD sopra il canvas */
-    .hud {
+    .chip-row, .hud-btns {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 14px;
-      border-radius: 16px 16px 0 0;
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-bottom: none;
+      gap: 5px;
+      justify-content: flex-end;
     }
-    #objectiveText {
-      flex: 1 1 100%;
-      font-weight: 700;
-      font-size: 1rem;
-      color: #f8fafc;
-    }
-    #objectiveText .obj-label { color: #38bdf8; }
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
+      gap: 5px;
+      padding: 3px 8px;
       border-radius: 999px;
-      background: #1e293b;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      font-size: 0.88rem;
-      font-weight: 600;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      font-size: 11px;
+      font-weight: 700;
       color: #64748b;
-      transition: all 0.3s ease;
+      transition: color 0.3s ease, border-color 0.3s ease;
     }
-    .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: #475569; flex: none; }
-    .chip.has-blue { color: #bae6fd; border-color: #38bdf8; }
-    .chip.has-blue .dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
-    .chip.has-red { color: #fecaca; border-color: #f87171; }
-    .chip.has-red .dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-    .chip.has-lever { color: #c7d2fe; border-color: #818cf8; }
-    .chip.has-lever .dot { background: #818cf8; box-shadow: 0 0 8px #818cf8; }
+    .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex: none; }
+    .chip.has-blue  { color: #bae6fd; border-color: var(--sky); }
+    .chip.has-blue  .dot { background: var(--sky); box-shadow: 0 0 6px var(--sky); }
+    .chip.has-red   { color: #fecaca; border-color: #f87171; }
+    .chip.has-red   .dot { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+    .chip.has-lever { color: #c7d2fe; border-color: var(--indigo); }
+    .chip.has-lever .dot { background: var(--indigo); box-shadow: 0 0 6px var(--indigo); }
     .chip.stat { color: #cbd5e1; }
-    .hud .spacer { flex: 1; }
-    .hud .btn { padding: 7px 14px; font-size: 0.85rem; border-radius: 10px; }
 
-    /* Area canvas + overlay (start / pausa / vittoria) */
-    .stage-wrap {
-      position: relative;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-top: none;
-      border-radius: 0 0 16px 16px;
-      overflow: hidden;
-      background: #0f172a;
-      line-height: 0;
+    .hud-btn {
+      pointer-events: auto;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 5px 10px;
+      min-height: 26px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.68);
+      border: 1px solid var(--line);
+      color: var(--paper);
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
     }
-    canvas#game {
-      width: 100%;
-      height: auto;
-      display: block;
-      background: #0f172a;
-    }
+    .hud-btn:hover { border-color: var(--sky); }
+    .hud-btn:active { transform: scale(0.95); }
+    .hud-btn.icon { padding: 5px 8px; min-width: 28px; }
+
+    /* ---------- Toast (messaggi di gioco) ---------- */
     #toast {
       position: absolute;
-      top: 14px;
+      top: calc(env(safe-area-inset-top, 0px) + 66px);
       left: 50%;
-      transform: translateX(-50%) translateY(-8px);
-      max-width: 88%;
-      padding: 10px 18px;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 25;
+      max-width: min(88vw, 520px);
+      padding: 8px 14px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid #38bdf8;
-      color: #f8fafc;
-      font-size: 0.95rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--sky);
+      color: var(--paper);
+      font-size: 13px;
       font-weight: 600;
       text-align: center;
       line-height: 1.35;
@@ -146,316 +179,423 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* ---------- Controlli touch: D-pad a sinistra, azione a destra ---------- */
+    .touch-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+      z-index: 15;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 calc(env(safe-area-inset-right, 0px) + 14px) 0 calc(env(safe-area-inset-left, 0px) + 14px);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    /* Visibili solo durante il gioco (classe .playing gestita da JS) */
+    .touch-controls.playing { opacity: 1; visibility: visible; }
+    @media (pointer: coarse) { .touch-controls { display: flex; } }
+    body.touch .touch-controls { display: flex; }   /* fallback per browser ibridi */
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 4px;
+    }
+    .dpad .up    { grid-column: 2; grid-row: 1; }
+    .dpad .left  { grid-column: 1; grid-row: 2; }
+    .dpad .down  { grid-column: 2; grid-row: 3; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+    .dpad-center {
+      grid-column: 2; grid-row: 2;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(148, 163, 184, 0.55);
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      width: 52px; height: 52px;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15, 23, 42, 0.48);           /* semi-trasparente: non nasconde il gioco */
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: var(--paper);
+      font-size: 20px;
+      font-weight: 800;
+      font-family: inherit;
+      line-height: 1;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(56, 189, 248, 0.78);
+      color: var(--bg);
+      border-color: var(--sky);
+    }
+
+    /* Tasto azione (E / leva) a destra, rotondo */
+    #touchInteract {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      font-size: 11px;
+    }
+    #touchInteract .key { font-size: 22px; }
+    /* Evidenziazione quando si è vicino alla leva */
+    #touchInteract.ready {
+      border-color: var(--sky);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.35);
+    }
+
+    /* Paesaggio basso (telefoni in landscape): controlli più piccoli */
+    @media (max-height: 520px) {
+      .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+      .touch-btn { width: 44px; height: 44px; font-size: 17px; }
+      #touchInteract { width: 62px; height: 62px; }
+      #touchInteract .key { font-size: 19px; }
+      .touch-controls { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+    }
+
+    /* ---------- Overlay sobri (start / pausa / vittoria) ---------- */
     .overlay {
       position: absolute;
       inset: 0;
+      z-index: 30;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(3px);
-      line-height: 1.5;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.55);           /* il labirinto resta visibile ai bordi */
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      line-height: 1.45;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .overlay.hidden { display: none; }
     .panel {
+      margin: auto;                                  /* centrato senza tagliare il bordo superiore */
+      flex-shrink: 0;
       width: 100%;
-      max-width: 640px;
-      padding: 30px 32px;
-      border-radius: 20px;
-      background: rgba(30, 41, 59, 0.95);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      max-width: 430px;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.4);
       text-align: center;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+    .panel .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sky);
+      margin-bottom: 2px;
     }
     .panel h2 {
-      font-size: 1.7rem;
+      font-size: 1.35rem;
       font-weight: 800;
-      margin-bottom: 8px;
-      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+      line-height: 1.2;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--sky) 0%, var(--indigo) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
-    .panel p { color: #cbd5e1; margin-bottom: 12px; }
+    .panel p { color: #cbd5e1; font-size: 0.88rem; margin-bottom: 6px; }
     .panel .chain {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
-      margin: 14px 0 20px;
-      font-size: 0.9rem;
+      gap: 6px;
+      margin: 10px 0 12px;
+      font-size: 11px;
       font-weight: 700;
     }
     .panel .chain span {
-      padding: 6px 12px;
+      padding: 4px 9px;
       border-radius: 999px;
       background: #1e293b;
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      border: 1px solid var(--line);
     }
-    .panel .chain .c-blue { color: #7dd3fc; border-color: #38bdf8; }
-    .panel .chain .c-lever { color: #a5b4fc; border-color: #818cf8; }
-    .panel .chain .c-red { color: #fca5a5; border-color: #ef4444; }
-    .panel .chain .c-gold { color: #fcd34d; border-color: #f59e0b; }
-    .panel .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
-    .panel .keys-hint { color: #94a3b8; font-size: 0.88rem; margin-top: 16px; }
+    .panel .chain .c-blue  { color: #7dd3fc; border-color: var(--sky); }
+    .panel .chain .c-lever { color: #a5b4fc; border-color: var(--indigo); }
+    .panel .chain .c-red   { color: #fca5a5; border-color: #ef4444; }
+    .panel .chain .c-gold  { color: #fcd34d; border-color: #f59e0b; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 16px;
+      min-height: 38px;
+      border-radius: 10px;
+      background: var(--sky);
+      color: var(--bg);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .btn:hover { background: #7dd3fc; transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn.ghost {
+      background: rgba(30, 41, 59, 0.6);
+      color: var(--paper);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      min-height: 28px;
+      opacity: 0.9;
+    }
+    .btn.ghost:hover { border-color: var(--sky); background: rgba(56, 189, 248, 0.12); opacity: 1; }
+    .btn.indigo { background: var(--indigo); }
+    .btn.indigo:hover { background: #a5b4fc; }
+
+    .panel .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; }
+    .panel .keys-hint { color: var(--slate); font-size: 0.8rem; margin-top: 10px; margin-bottom: 0; }
+    /* Suggerimenti diversi per tastiera / touch */
+    .hint-touch { display: none; }
+    @media (pointer: coarse) {
+      .hint-touch { display: block; }
+      .hint-keyboard { display: none; }
+    }
+    body.touch .hint-touch { display: block; }
+    body.touch .hint-keyboard { display: none; }
+
     kbd {
       display: inline-block;
-      padding: 1px 7px;
-      border-radius: 6px;
-      background: #0f172a;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--bg);
       border: 1px solid #475569;
       border-bottom-width: 2px;
       font-family: inherit;
       font-size: 0.82em;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--paper);
     }
 
-    /* Scheda profilo nella schermata di vittoria */
+    /* Scheda profilo nella schermata di vittoria (contenuti invariati) */
     .profile-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
       text-align: left;
-      margin: 18px 0 4px;
+      margin: 12px 0 2px;
     }
     .profile-grid .cell {
-      padding: 12px 16px;
-      border-radius: 14px;
+      padding: 8px 11px;
+      border-radius: 10px;
       background: #1e293b;
       border: 1px solid rgba(148, 163, 184, 0.25);
     }
     .profile-grid .cell.wide { grid-column: 1 / -1; }
     .profile-grid .label {
-      font-size: 0.75rem;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #38bdf8;
-      margin-bottom: 3px;
+      color: var(--sky);
+      margin-bottom: 2px;
     }
-    .profile-grid .value { color: #f8fafc; font-weight: 600; font-size: 0.97rem; }
-    .profile-grid .value small { color: #94a3b8; font-weight: 400; }
-    .win-stats { color: #94a3b8; font-size: 0.92rem; margin-top: 12px; }
-    .win-stats strong { color: #f8fafc; }
-    .trophy-emoji { font-size: 2.6rem; line-height: 1; display: block; margin-bottom: 6px; }
+    .profile-grid .value { color: var(--paper); font-weight: 600; font-size: 0.88rem; line-height: 1.35; }
+    .profile-grid .value small { color: var(--slate); font-weight: 400; }
+    .win-stats { color: var(--slate); font-size: 0.85rem; margin-top: 10px; }
+    .win-stats strong { color: var(--paper); }
+    .trophy-emoji { font-size: 1.8rem; line-height: 1; display: block; margin-bottom: 2px; }
+
     @media (max-width: 560px) {
       .profile-grid { grid-template-columns: 1fr; }
-      .panel { padding: 22px 18px; }
-      h1 { font-size: 1.6rem; }
+      .panel { padding: 15px 16px; }
+      #objectiveText { font-size: 11px; }
     }
-
-    /* ---------- Controlli touch (solo dispositivi touch) ---------- */
-    .touch-controls { display: none; }
-    @media (pointer: coarse) {
-      .stage-wrap { border-radius: 0; }
-      .touch-controls {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 16px;
-        background: rgba(30, 41, 59, 0.85);
-        border: 1px solid rgba(148, 163, 184, 0.25);
-        border-top: none;
-        border-radius: 0 0 16px 16px;
-      }
-      .dpad {
-        display: grid;
-        grid-template-columns: repeat(3, 52px);
-        grid-template-rows: repeat(2, 52px);
-        gap: 6px;
-      }
-      .touch-btn {
-        width: 52px; height: 52px;
-        border-radius: 14px;
-        border: 1px solid rgba(148, 163, 184, 0.4);
-        background: #1e293b;
-        color: #f8fafc;
-        font-size: 1.25rem;
-        font-weight: 800;
-        font-family: inherit;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-      }
-      .touch-btn:active { background: #38bdf8; color: #0f172a; }
-      .touch-btn.wide { width: 86px; height: 64px; font-size: 0.95rem; }
-      .dpad .up { grid-column: 2; }
-      .dpad .left { grid-column: 1; grid-row: 2; }
-      .dpad .down { grid-column: 2; grid-row: 2; }
-      .dpad .right { grid-column: 3; grid-row: 2; }
+    /* Telefoni in landscape: pannelli ancora più compatti */
+    @media (max-height: 520px) {
+      .panel { padding: 11px 14px; }
+      .panel h2 { font-size: 1.1rem; margin-bottom: 3px; }
+      .panel p { font-size: 0.8rem; margin-bottom: 3px; }
+      .trophy-emoji { font-size: 1.3rem; }
+      .profile-grid { margin-top: 8px; }
+      .profile-grid .cell { padding: 6px 9px; }
     }
-
-    .controls-help {
-      margin-top: 14px;
-      color: #94a3b8;
-      font-size: 0.92rem;
-      text-align: center;
-      line-height: 2;
-    }
-    footer {
-      margin-top: 36px;
-      color: #64748b;
-      font-size: 0.85rem;
-      text-align: center;
-    }
-    footer a { color: #38bdf8; text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
 
-  <header>
-    <div>
-      <h1>Davide Laganà</h1>
-      <p class="subtitle">Versione 2D · Il Labirinto — un'avventura top-down in stile Zelda</p>
-    </div>
-    <a href="index.html" class="btn">← Torna alla home</a>
-  </header>
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="game" aria-label="Gioco 2D top-down: esplora il labirinto, raccogli le chiavi colorate, attiva la leva e raggiungi il trofeo"></canvas>
 
-  <main class="game-shell">
-    <!-- HUD: obiettivo corrente, chiavi, gemme, tempo -->
-    <div class="hud" aria-live="polite">
-      <div id="objectiveText"><span class="obj-label">Obiettivo:</span> Trova la Chiave Blu</div>
-      <span class="chip" id="chipBlue"><span class="dot"></span>Chiave Blu</span>
-      <span class="chip" id="chipLever"><span class="dot"></span>Leva</span>
-      <span class="chip" id="chipRed"><span class="dot"></span>Chiave Rossa</span>
-      <span class="chip stat">💎 <span id="gemCount">0</span></span>
-      <span class="chip stat">⏱ <span id="timeVal">0:00</span></span>
-      <span class="spacer"></span>
-      <button type="button" class="btn ghost" id="soundBtn" aria-label="Attiva o disattiva audio">🔊 Audio</button>
-      <button type="button" class="btn ghost" id="restartBtn">↺ Ricomincia</button>
+    <!-- HUD superiore sinistro: home discreta + obiettivo compatto -->
+    <div class="hud hud-left">
+      <a href="index.html" class="home-link" aria-label="Torna alla home">← Home</a>
+      <div id="objectiveText" aria-live="polite"><span class="obj-label">Obiettivo:</span> Trova la Chiave Blu</div>
     </div>
 
-    <div class="stage-wrap">
-      <canvas id="game" width="960" height="640" aria-label="Gioco 2D top-down: esplora il labirinto, raccogli le chiavi colorate, attiva la leva e raggiungi il trofeo"></canvas>
-      <div id="toast" role="status"></div>
-
-      <!-- Schermata iniziale -->
-      <div class="overlay" id="startOverlay">
-        <div class="panel">
-          <h2>Il Labirinto di Davide</h2>
-          <p>Esplora il labirinto, risolvi i tre enigmi in sequenza e raggiungi il trofeo finale.</p>
-          <div class="chain">
-            <span class="c-blue">🔑 Chiave Blu → Porta Blu</span>
-            <span class="c-lever">🕹 Leva → Cancello</span>
-            <span class="c-red">🔑 Chiave Rossa → Porta Rossa</span>
-            <span class="c-gold">🏆 Trofeo</span>
-          </div>
-          <p class="keys-hint">
-            Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>E</kbd> attiva la leva<br>
-            <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
-          </p>
-          <div class="actions">
-            <button type="button" class="btn" id="startBtn">▶ Inizia l'avventura</button>
-            <a href="index.html" class="btn ghost">Torna alla home</a>
-          </div>
-        </div>
+    <!-- HUD superiore destro: stato enigmi, gemme, timer e pulsanti audio/pausa/fullscreen -->
+    <div class="hud hud-right">
+      <div class="chip-row" aria-label="Stato degli enigmi">
+        <span class="chip" id="chipBlue" aria-label="Chiave Blu"><span class="dot"></span>Blu</span>
+        <span class="chip" id="chipLever" aria-label="Leva"><span class="dot"></span>Leva</span>
+        <span class="chip" id="chipRed" aria-label="Chiave Rossa"><span class="dot"></span>Rossa</span>
+        <span class="chip stat" aria-label="Gemme raccolte">💎 <span id="gemCount">0</span></span>
+        <span class="chip stat" aria-label="Tempo">⏱ <span id="timeVal">0:00</span></span>
       </div>
-
-      <!-- Schermata di pausa -->
-      <div class="overlay hidden" id="pauseOverlay">
-        <div class="panel">
-          <h2>Pausa</h2>
-          <p>Il labirinto ti aspetta. Premi <kbd>P</kbd> per riprendere.</p>
-          <div class="actions">
-            <button type="button" class="btn" id="resumeBtn">▶ Riprendi</button>
-            <a href="index.html" class="btn ghost">Torna alla home</a>
-          </div>
-        </div>
+      <div class="hud-btns">
+        <button type="button" class="hud-btn" id="soundBtn" aria-label="Muta audio" aria-pressed="false">🔊 Audio</button>
+        <button type="button" class="hud-btn icon" id="pauseBtn" aria-label="Pausa" title="Pausa (P)">⏸</button>
+        <button type="button" class="hud-btn icon" id="restartBtn" aria-label="Ricomincia" title="Ricomincia (R)">↺</button>
+        <button type="button" class="hud-btn icon" id="fullscreenBtn" aria-label="Schermo intero" aria-pressed="false" title="Schermo intero">⛶</button>
       </div>
+    </div>
 
-      <!-- Schermata di vittoria con il profilo -->
-      <div class="overlay hidden" id="victoryOverlay">
-        <div class="panel">
-          <span class="trophy-emoji">🏆</span>
-          <h2>Trofeo conquistato!</h2>
-          <p>Hai risolto tutti gli enigmi del labirinto. Ecco chi sei:</p>
+    <div id="toast" role="status"></div>
 
-          <div class="profile-grid">
-            <div class="cell wide">
-              <div class="label">Ruolo</div>
-              <div class="value">Software Engineer <small>· NTT DATA Italia</small></div>
-            </div>
-            <div class="cell">
-              <div class="label">Esperienza</div>
-              <div class="value">Oltre 5 anni</div>
-            </div>
-            <div class="cell">
-              <div class="label">Certificazione</div>
-              <div class="value">Microsoft Azure AZ-900</div>
-            </div>
-            <div class="cell wide">
-              <div class="label">Skill</div>
-              <div class="value">
-                Linguaggi: C# / TypeScript / SQL<br>
-                Framework: Angular / .NET<br>
-                <small>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server</small>
-              </div>
-            </div>
-            <div class="cell wide">
-              <div class="label">Educazione</div>
-              <div class="value">Università di Pisa <small>· BSc Computer Science</small></div>
-            </div>
-          </div>
-
-          <p class="win-stats">Tempo: <strong id="finalTime">0:00</strong> · Gemme raccolte: <strong id="finalGems">0</strong></p>
-
-          <div class="actions">
-            <a class="btn" href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
-            <a class="btn indigo" href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">LinkedIn</a>
-          </div>
-          <div class="actions">
-            <button type="button" class="btn ghost" id="againBtn">↺ Gioca ancora</button>
-            <a href="index.html" class="btn ghost">Torna alla home</a>
-          </div>
+    <!-- Schermata iniziale (overlay sobrio, non copre tutto) -->
+    <div class="overlay" id="startOverlay">
+      <div class="panel">
+        <p class="eyebrow">Davide Laganà · Versione 2D</p>
+        <h2>Il Labirinto</h2>
+        <p>Esplora il labirinto, risolvi i tre enigmi in sequenza e raggiungi il trofeo finale.</p>
+        <div class="chain">
+          <span class="c-blue">🔑 Chiave Blu → Porta Blu</span>
+          <span class="c-lever">🕹 Leva → Cancello</span>
+          <span class="c-red">🔑 Chiave Rossa → Porta Rossa</span>
+          <span class="c-gold">🏆 Trofeo</span>
+        </div>
+        <p class="keys-hint hint-keyboard">
+          Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>E</kbd> attiva la leva<br>
+          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
+        </p>
+        <p class="keys-hint hint-touch">
+          Usa il D-pad a sinistra per muoverti e il tasto <strong>E</strong> a destra per la leva.<br>
+          Attenzione agli slime! ⏸ in alto a destra mette in pausa.
+        </p>
+        <div class="actions">
+          <button type="button" class="btn" id="startBtn">▶ Inizia l'avventura</button>
+          <a href="index.html" class="btn ghost">← Home</a>
         </div>
       </div>
     </div>
 
-    <!-- Controlli touch, visibili solo su dispositivi touch -->
-    <div class="touch-controls" aria-hidden="false">
-      <div class="dpad">
+    <!-- Schermata di pausa -->
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="panel">
+        <h2>Pausa</h2>
+        <p>Il labirinto ti aspetta.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="resumeBtn">▶ Riprendi</button>
+          <a href="index.html" class="btn ghost">← Home</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schermata di vittoria con il profilo (contenuti invariati) -->
+    <div class="overlay hidden" id="victoryOverlay">
+      <div class="panel">
+        <span class="trophy-emoji">🏆</span>
+        <h2>Trofeo conquistato!</h2>
+        <p>Hai risolto tutti gli enigmi del labirinto. Ecco chi sei:</p>
+
+        <div class="profile-grid">
+          <div class="cell wide">
+            <div class="label">Ruolo</div>
+            <div class="value">Software Engineer <small>· NTT DATA Italia</small></div>
+          </div>
+          <div class="cell">
+            <div class="label">Esperienza</div>
+            <div class="value">Oltre 5 anni</div>
+          </div>
+          <div class="cell">
+            <div class="label">Certificazione</div>
+            <div class="value">Microsoft Azure AZ-900</div>
+          </div>
+          <div class="cell wide">
+            <div class="label">Skill</div>
+            <div class="value">
+              Linguaggi: C# / TypeScript / SQL<br>
+              Framework: Angular / .NET<br>
+              <small>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server</small>
+            </div>
+          </div>
+          <div class="cell wide">
+            <div class="label">Educazione</div>
+            <div class="value">Università di Pisa <small>· BSc Computer Science</small></div>
+          </div>
+        </div>
+
+        <p class="win-stats">Tempo: <strong id="finalTime">0:00</strong> · Gemme raccolte: <strong id="finalGems">0</strong></p>
+
+        <div class="actions">
+          <a class="btn" href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn indigo" href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="againBtn">↺ Gioca ancora</button>
+          <a href="index.html" class="btn ghost">← Home</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controlli touch: D-pad in basso a sinistra, tasto azione in basso a destra -->
+    <div class="touch-controls" id="touchControls">
+      <div class="dpad" aria-label="D-pad di movimento">
         <button type="button" class="touch-btn up" data-key="ArrowUp" aria-label="Su">↑</button>
         <button type="button" class="touch-btn left" data-key="ArrowLeft" aria-label="Sinistra">←</button>
-        <button type="button" class="touch-btn down" data-key="ArrowDown" aria-label="Giù">↓</button>
+        <span class="dpad-center" aria-hidden="true">●</span>
         <button type="button" class="touch-btn right" data-key="ArrowRight" aria-label="Destra">→</button>
+        <button type="button" class="touch-btn down" data-key="ArrowDown" aria-label="Giù">↓</button>
       </div>
-      <button type="button" class="touch-btn wide" id="touchInteract">E · Leva</button>
+      <button type="button" class="touch-btn" id="touchInteract" aria-label="Interagisci (leva)">
+        <span class="key">E</span><span>Leva</span>
+      </button>
     </div>
-
-    <p class="controls-help">
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Frecce — muoviti · <kbd>E</kbd> — interagisci con la leva ·
-      <kbd>P</kbd> — pausa · <kbd>R</kbd> — ricomincia
-    </p>
-  </main>
-
-  <footer>
-    &copy; 2026 Davide Laganà · <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a> ·
-    <a href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">LinkedIn</a>
-  </footer>
+  </div>
 
 <script>
 "use strict";
 /* =====================================================================
    IL LABIRINTO DI DAVIDE — gioco 2D top-down in stile Zelda (singolo file)
-   - Canvas 960x640, camera che segue il giocatore su una mappa 30x20 tile
+   - Canvas a schermo intero: dimensioni = finestra (innerWidth/innerHeight),
+     con supporto DPR; la camera segue il giocatore sulla mappa 30x20 tile
    - Mappa a griglia costruita con stanze e corridoi (carveRect)
    - Catena di enigmi: Chiave Blu -> Porta Blu -> Leva -> Cancello ->
      Chiave Rossa -> Porta Rossa -> Trofeo (la vittoria mostra il profilo)
    - Texture interamente procedurali generate con Canvas API (offscreen)
    - Audio sintetizzato via WebAudio (nessun file esterno)
+   - Controlli: WASD/frecce + E su desktop, D-pad touch su mobile
    ===================================================================== */
 
 /* ---------------- Costanti ---------------- */
-const TILE = 48;              // dimensione di una tile in pixel
-const VIEW_W = 960, VIEW_H = 640;
+const TILE = 48;              // dimensione di una tile in pixel (unità mondo)
 const MAP_W = 30, MAP_H = 20;
 const PLAYER_SPEED = 215;     // pixel/secondo
 const PLAYER_HW = 13;         // semi-larghezza hitbox giocatore
 const PLAYER_HH = 11;         // semi-altezza hitbox giocatore
+
+/* Dimensioni di vista: seguono la finestra del dispositivo (niente 960x640 fissi) */
+let viewW = window.innerWidth || 1;
+let viewH = window.innerHeight || 1;
+let dpr = 1;
 
 const COLORS = {
   blue: "#38bdf8", blueDark: "#0284c7",
@@ -481,7 +621,57 @@ const el = {
   finalTime: document.getElementById("finalTime"),
   finalGems: document.getElementById("finalGems"),
   soundBtn: document.getElementById("soundBtn"),
+  pauseBtn: document.getElementById("pauseBtn"),
+  fullscreenBtn: document.getElementById("fullscreenBtn"),
+  touchControls: document.getElementById("touchControls"),
+  touchInteract: document.getElementById("touchInteract"),
 };
+
+/* Rilevamento touch: mostra i controlli anche dove (pointer:coarse) non scatta */
+const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+if (isCoarsePointer || "ontouchstart" in window) document.body.classList.add("touch");
+
+/* ---------------- Dimensionamento schermo intero ---------------- */
+function resizeGame() {
+  viewW = window.innerWidth || 1;
+  viewH = window.innerHeight || 1;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);   // cap a 2: nitido senza pesare troppo
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
+  canvas.style.width = viewW + "px";
+  canvas.style.height = viewH + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeGame, { passive: true });
+window.addEventListener("orientationchange", () => setTimeout(resizeGame, 60), { passive: true });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeGame, { passive: true });
+
+/* Schermo intero nativo (best-effort: iPhone Safari non lo supporta, si ignora) */
+function requestGameFullscreen() {
+  const root = document.documentElement;
+  try {
+    if (document.fullscreenElement) return;
+    if (root.requestFullscreen) {
+      const p = root.requestFullscreen({ navigationUI: "hide" });
+      if (p && p.catch) p.catch(() => {});
+    } else if (root.webkitRequestFullscreen) {
+      root.webkitRequestFullscreen();
+    }
+  } catch (e) { /* fullscreen non disponibile: il canvas resta comunque a tutto schermo */ }
+}
+function toggleFullscreen() {
+  if (document.fullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen();
+  } else {
+    requestGameFullscreen();
+  }
+}
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement;
+  el.fullscreenBtn.setAttribute("aria-pressed", String(on));
+  el.fullscreenBtn.textContent = on ? "🗗" : "⛶";
+});
+el.fullscreenBtn.addEventListener("click", toggleFullscreen);
 
 /* ---------------- Utility ---------------- */
 // Generatore pseudo-random deterministico (per texture stabili tra i frame)
@@ -684,6 +874,7 @@ function resetGame() {
   flags = { hasBlue: false, hasRed: false, leverOn: false, gems: 0 };
   elapsed = 0;
   bumpCooldown = 0;
+  el.touchInteract.classList.remove("ready");
   updateHUD();
 }
 
@@ -697,10 +888,10 @@ function openDoor(char) {
 
 /* ---------------- HUD / obiettivi / toast ---------------- */
 const OBJECTIVES = [
-  { test: () => !flags.hasBlue, text: "Trova la Chiave Blu nella stanza a nord-ovest" },
-  { test: () => flags.hasBlue && !world.lever.on, text: "Apri la Porta Blu nel corridoio centrale, poi attiva la Leva a nord" },
-  { test: () => world.lever.on && !flags.hasRed, text: "Scendi a sud-est e prendi la Chiave Rossa" },
-  { test: () => flags.hasRed, text: "Apri la Porta Rossa a est e raggiungi il Trofeo!" },
+  { test: () => !flags.hasBlue, text: "Trova la Chiave Blu a nord-ovest" },
+  { test: () => flags.hasBlue && !world.lever.on, text: "Porta Blu → attiva la Leva a nord" },
+  { test: () => world.lever.on && !flags.hasRed, text: "Prendi la Chiave Rossa a sud-est" },
+  { test: () => flags.hasRed, text: "Porta Rossa → raggiungi il Trofeo! 🏆" },
 ];
 
 function updateHUD() {
@@ -722,9 +913,17 @@ function showToast(msg, ms) {
   toastTimer = setTimeout(() => el.toast.classList.remove("show"), ms || 2600);
 }
 
+/* Sincronizza controlli touch e pulsante pausa con lo stato di gioco */
+function syncStateUI() {
+  el.touchControls.classList.toggle("playing", state === "playing");
+  const paused = state === "paused";
+  el.pauseBtn.textContent = paused ? "▶" : "⏸";
+  el.pauseBtn.setAttribute("aria-label", paused ? "Riprendi" : "Pausa");
+}
+
 /* ---------------- Audio sintetizzato (WebAudio) ---------------- */
 let audioCtx = null;
-let soundOn = true;
+let soundOn = true;    // audio attivo di default (come prima); il pulsante in alto a destra lo muta
 function initAudio() {
   if (!audioCtx) {
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
@@ -768,21 +967,44 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyR" && (state === "playing" || state === "won" || state === "paused")) restart();
 });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+window.addEventListener("blur", () => {
+  for (const k in keys) keys[k] = false;
+  document.querySelectorAll(".touch-btn.active").forEach((b) => b.classList.remove("active"));
+});
 
-// Pulsanti touch: stessa mappa dei codici tastiera
+// Pulsanti touch: stessa mappa dei codici tastiera (multi-touch via Pointer Events)
 document.querySelectorAll(".touch-btn[data-key]").forEach((btn) => {
   const code = btn.getAttribute("data-key");
-  const on = (e) => { e.preventDefault(); keys[code] = true; };
-  const off = (e) => { e.preventDefault(); keys[code] = false; };
-  btn.addEventListener("pointerdown", on);
-  btn.addEventListener("pointerup", off);
-  btn.addEventListener("pointerleave", off);
-  btn.addEventListener("pointercancel", off);
+  const press = (e) => { e.preventDefault(); keys[code] = true; btn.classList.add("active"); };
+  const release = (e) => { e.preventDefault(); keys[code] = false; btn.classList.remove("active"); };
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointerleave", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
 });
-document.getElementById("touchInteract").addEventListener("pointerdown", (e) => {
-  e.preventDefault(); tryInteract();
+el.touchInteract.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  el.touchInteract.classList.add("active");
+  tryInteract();
 });
+el.touchInteract.addEventListener("pointerup", () => el.touchInteract.classList.remove("active"));
+el.touchInteract.addEventListener("pointercancel", () => el.touchInteract.classList.remove("active"));
+el.touchInteract.addEventListener("contextmenu", (e) => e.preventDefault());
+// Sicurezza: se un dito viene rilasciato fuori dal pulsante, azzera comunque i tasti touch
+window.addEventListener("pointerup", () => {
+  document.querySelectorAll(".touch-btn[data-key]").forEach((btn) => {
+    if (btn.classList.contains("active") && !btn.matches(":active")) {
+      keys[btn.getAttribute("data-key")] = false;
+      btn.classList.remove("active");
+    }
+  });
+});
+
+/* Touch-friendly: niente scroll/zoom accidentali mentre si gioca */
+canvas.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("gesturestart", (e) => e.preventDefault()); // pinch-zoom iOS
 
 /* ---------------- Interazioni ---------------- */
 function nearLever() {
@@ -860,6 +1082,7 @@ function winGame() {
   el.finalTime.textContent = fmtTime(elapsed);
   el.finalGems.textContent = String(flags.gems);
   el.victoryOverlay.classList.remove("hidden");
+  syncStateUI();
   updateHUD();
 }
 
@@ -954,6 +1177,8 @@ function update(dt) {
   tryOpenTouchedDoors();
   updateSlimes(dt);
   checkPickups();
+  // Evidenzia il tasto E touch quando la leva è a portata di mano
+  el.touchInteract.classList.toggle("ready", !world.lever.on && nearLever());
   el.timeVal.textContent = fmtTime(elapsed);
 }
 
@@ -1269,23 +1494,31 @@ function drawPlayer(t) {
   g.globalAlpha = 1;
 }
 
+/* Centro della camera su un asse: se la vista è più grande del mondo
+   (desktop grandi) il mondo viene centrato, altrimenti si segue il giocatore */
+function cameraAxis(playerPos, viewSize, worldSize) {
+  if (viewSize >= worldSize) return (worldSize - viewSize) / 2;
+  return clamp(playerPos - viewSize / 2, 0, worldSize - viewSize);
+}
+
 function render(t) {
   const g = ctx;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = "#0f172a";
-  g.fillRect(0, 0, VIEW_W, VIEW_H);
+  g.fillRect(0, 0, viewW, viewH);
   if (!world) return;
 
   // Camera centrata sul giocatore, clampata ai bordi della mappa
-  const camX = clamp(player.x - VIEW_W / 2, 0, MAP_W * TILE - VIEW_W);
-  const camY = clamp(player.y - VIEW_H / 2, 0, MAP_H * TILE - VIEW_H);
+  const camX = cameraAxis(player.x, viewW, MAP_W * TILE);
+  const camY = cameraAxis(player.y, viewH, MAP_H * TILE);
 
   g.save();
   g.translate(-Math.round(camX), -Math.round(camY));
 
   const x0 = Math.max(0, Math.floor(camX / TILE));
-  const x1 = Math.min(MAP_W - 1, Math.ceil((camX + VIEW_W) / TILE));
+  const x1 = Math.min(MAP_W - 1, Math.ceil((camX + viewW) / TILE));
   const y0 = Math.max(0, Math.floor(camY / TILE));
-  const y1 = Math.min(MAP_H - 1, Math.ceil((camY + VIEW_H) / TILE));
+  const y1 = Math.min(MAP_H - 1, Math.ceil((camY + viewH) / TILE));
 
   // Pavimenti (varianti deterministiche per tile)
   for (let ty = y0; ty <= y1; ty++)
@@ -1322,27 +1555,35 @@ function render(t) {
   for (const s of world.slimes) drawSlime(s, t);
   drawPlayer(t);
 
+  // Bordo del mondo (visibile quando la vista è più grande della mappa)
+  g.strokeStyle = "rgba(56,189,248,0.22)";
+  g.lineWidth = 2;
+  g.strokeRect(0, 0, MAP_W * TILE, MAP_H * TILE);
+
   g.restore();
 
   // Vignettatura leggera per profondità
   const grad = g.createRadialGradient(
-    VIEW_W / 2, VIEW_H / 2, Math.min(VIEW_W, VIEW_H) * 0.45,
-    VIEW_W / 2, VIEW_H / 2, Math.max(VIEW_W, VIEW_H) * 0.75
+    viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.45,
+    viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.75
   );
   grad.addColorStop(0, "rgba(0,0,0,0)");
   grad.addColorStop(1, "rgba(0,0,0,0.28)");
   g.fillStyle = grad;
-  g.fillRect(0, 0, VIEW_W, VIEW_H);
+  g.fillRect(0, 0, viewW, viewH);
 }
 
 /* ---------------- Flusso di gioco / UI ---------------- */
 function startGame() {
   initAudio();
+  resizeGame();
+  if (isCoarsePointer) requestGameFullscreen();   // su mobile nasconde anche la barra del browser
   resetGame();
   state = "playing";
   el.startOverlay.classList.add("hidden");
   el.victoryOverlay.classList.add("hidden");
   el.pauseOverlay.classList.add("hidden");
+  syncStateUI();
   showToast("Benvenuto nel labirinto! Trova la Chiave Blu a nord-ovest. 🔑", 3400);
 }
 
@@ -1358,6 +1599,7 @@ function togglePause() {
     state = "playing";
     el.pauseOverlay.classList.add("hidden");
   }
+  syncStateUI();
 }
 
 document.getElementById("startBtn").addEventListener("click", startGame);
@@ -1366,9 +1608,12 @@ document.getElementById("resumeBtn").addEventListener("click", togglePause);
 document.getElementById("restartBtn").addEventListener("click", () => {
   if (state !== "ready") startGame();
 });
+el.pauseBtn.addEventListener("click", () => { initAudio(); togglePause(); });
 el.soundBtn.addEventListener("click", () => {
   soundOn = !soundOn;
-  el.soundBtn.textContent = soundOn ? "🔊 Audio" : "🔇 Audio";
+  el.soundBtn.textContent = soundOn ? "🔊 Audio" : "🔇 Muto";
+  el.soundBtn.setAttribute("aria-label", soundOn ? "Muta audio" : "Riattiva audio");
+  el.soundBtn.setAttribute("aria-pressed", String(!soundOn));
   if (soundOn) { initAudio(); beep(880, 0.1, "sine"); }
 });
 
@@ -1383,7 +1628,9 @@ function loop(now) {
 }
 
 // Stato iniziale: scena visibile dietro la schermata di start
+resizeGame();
 resetGame();
+syncStateUI();
 requestAnimationFrame(loop);
 </script>
 </body>
