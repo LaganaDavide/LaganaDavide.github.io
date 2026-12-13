@@ -305,13 +305,18 @@ export function createNPCs(scene) {
     { x: -3.5, from: -34, to: -10, speed: 2.2 },
     { x:  3.5, from: -56, to: -38, speed: 1.4 }
   ];
+  let humanCount = 0, catCount = 0;
   return specs.map((s, i) => {
-    // floor(i / 2) counts within the species: humans 0, 1, 2... on even
-    // indices, cats 0, 1, 2... on odd indices.
-    const speciesIndex = Math.floor(i / 2);
-    return i % 2 === 0
-      ? createHuman(scene, s, i, speciesIndex)
-      : createCat(scene, s, i, speciesIndex);
+    // Mischia umani e gatti in modo deterministico ma non correlato
+    // con la corsia x: così non finiscono tutti gli umani a sinistra
+    // e tutti i gatti a destra.
+    const isCat = Math.sin(i * 1.37) > 0;
+    if (isCat) {
+      const idx = catCount++;
+      return createCat(scene, s, i, idx);
+    }
+    const idx = humanCount++;
+    return createHuman(scene, s, i, idx);
   });
 }
 
