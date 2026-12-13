@@ -1,50 +1,125 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Davide Laganà | 3D World</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Davide Laganà | Home</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="world.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
     }
-  </script>
+    header {
+      margin-bottom: 48px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.subtitle {
+      color: #94a3b8;
+      font-size: 1.1rem;
+    }
+    .menu {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+    }
+    a.menu-link {
+      position: relative;
+      display: block;
+      padding: 22px 28px;
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      text-decoration: none;
+      font-size: 1.15rem;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.25s ease;
+      backdrop-filter: blur(8px);
+    }
+    a.menu-link:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.15);
+    }
+    a.menu-link:active { transform: translateY(0); }
+    a.menu-link.disabled {
+      opacity: 0.6;
+      pointer-events: none;
+      border-style: dashed;
+    }
+    .badge {
+      display: inline-block;
+      margin-left: 10px;
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #334155;
+      color: #94a3b8;
+    }
+    .badge.coming { background: #1e293b; color: #64748b; }
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #334155, transparent);
+      margin: 32px 0;
+      width: 100%;
+      max-width: 420px;
+    }
+    footer {
+      margin-top: 48px;
+      color: #64748b;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    footer a { color: #38bdf8; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
-
-  <header id="hud">
-    <nav id="hud-nav">
-      <a href="classic.html">CLASSIC SITE</a>
-    </nav>
+  <header>
+    <h1>Davide Laganà</h1>
+    <p class="subtitle">Software Engineer · Portfolio</p>
   </header>
 
-  <div id="intro">
-    <div id="intro-box">
-      <p>WELCOME</p>
-      <p>WASD / ARROW KEYS — move &nbsp;·&nbsp; walk into a sign to read</p>
-      <p class="dim">ESC / E — close panel &nbsp;·&nbsp; mobile: joystick</p>
-      <p class="blink">PRESS ANY KEY TO START</p>
-    </div>
-  </div>
+  <nav class="menu">
+    <a href="classic.html" class="menu-link">
+      Sito Classico
+      <span class="badge">portfolio</span>
+    </a>
+    <a href="world-3d.html" class="menu-link">
+      Versione 3D
+      <span class="badge">mondo interattivo</span>
+    </a>
+    <a href="2d.html" class="menu-link">
+      Versione 2D
+      <span class="badge">in arrivo</span>
+    </a>
+  </nav>
 
-  <div id="panel">
-    <div id="panel-inner">
-      <div id="panel-head">
-        <span id="panel-title"></span>
-        <button id="panel-close" aria-label="Close">✕</button>
-      </div>
-      <div id="panel-content"></div>
-    </div>
-  </div>
-
-  <div id="joystick"><div id="joystick-stick"></div></div>
-
-  <script type="module" src="world.js"></script>
+  <footer>
+    &copy; 2026 Davide Laganà · <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
+  </footer>
 </body>
 </html>

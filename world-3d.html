@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Davide Laganà | 3D World</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="world.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <header id="hud">
+    <nav id="hud-nav">
+      <a href="classic.html">CLASSIC SITE</a>
+    </nav>
+  </header>
+
+  <div id="intro">
+    <div id="intro-box">
+      <p>WELCOME</p>
+      <p>WASD / ARROW KEYS — move &nbsp;·&nbsp; walk into a sign to read</p>
+      <p class="dim">ESC / E — close panel &nbsp;·&nbsp; mobile: joystick</p>
+      <p class="blink">PRESS ANY KEY TO START</p>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div id="panel-inner">
+      <div id="panel-head">
+        <span id="panel-title"></span>
+        <button id="panel-close" aria-label="Close">✕</button>
+      </div>
+      <div id="panel-content"></div>
+    </div>
+  </div>
+
+  <div id="joystick"><div id="joystick-stick"></div></div>
+
+  <script type="module" src="world.js"></script>
+</body>
+</html>
