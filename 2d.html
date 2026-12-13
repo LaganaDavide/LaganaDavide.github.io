@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Davide Laganà | Versione 2D</title>
+  <title>Davide Laganà | Versione 2D — Il Labirinto</title>
   <link rel="icon" href="data:,">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -16,62 +16,287 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 24px;
+      padding: 20px 16px 32px;
     }
+
+    /* ---------- Header ---------- */
     header {
-      margin-bottom: 48px;
-      text-align: center;
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
     h1 {
-      font-size: 2.5rem;
+      font-size: 2rem;
       font-weight: 800;
       letter-spacing: -0.5px;
-      margin-bottom: 8px;
       background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    p.subtitle {
-      color: #94a3b8;
-      font-size: 1.1rem;
-    }
-    .card {
-      padding: 40px;
-      border-radius: 24px;
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      text-align: center;
-      max-width: 480px;
-      width: 100%;
-      backdrop-filter: blur(8px);
-    }
-    .card h2 {
-      font-size: 1.5rem;
-      margin-bottom: 16px;
-      color: #cbd5e1;
-    }
-    .card p {
-      color: #94a3b8;
-      line-height: 1.6;
-      margin-bottom: 32px;
-    }
+    p.subtitle { color: #94a3b8; font-size: 0.98rem; margin-top: 2px; }
     .btn {
       display: inline-block;
-      padding: 14px 28px;
+      padding: 10px 20px;
       border-radius: 12px;
       background: #38bdf8;
       color: #0f172a;
       text-decoration: none;
       font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
       transition: all 0.25s ease;
     }
-    .btn:hover {
-      background: #7dd3fc;
-      transform: translateY(-2px);
+    .btn:hover { background: #7dd3fc; transform: translateY(-2px); }
+    .btn.ghost {
+      background: rgba(30, 41, 59, 0.6);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .btn.ghost:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+    .btn.indigo { background: #818cf8; }
+    .btn.indigo:hover { background: #a5b4fc; }
+
+    /* ---------- Layout gioco ---------- */
+    .game-shell { width: 100%; max-width: 980px; }
+
+    /* HUD sopra il canvas */
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 16px 16px 0 0;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-bottom: none;
+    }
+    #objectiveText {
+      flex: 1 1 100%;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #f8fafc;
+    }
+    #objectiveText .obj-label { color: #38bdf8; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #64748b;
+      transition: all 0.3s ease;
+    }
+    .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: #475569; flex: none; }
+    .chip.has-blue { color: #bae6fd; border-color: #38bdf8; }
+    .chip.has-blue .dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .chip.has-red { color: #fecaca; border-color: #f87171; }
+    .chip.has-red .dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .chip.has-lever { color: #c7d2fe; border-color: #818cf8; }
+    .chip.has-lever .dot { background: #818cf8; box-shadow: 0 0 8px #818cf8; }
+    .chip.stat { color: #cbd5e1; }
+    .hud .spacer { flex: 1; }
+    .hud .btn { padding: 7px 14px; font-size: 0.85rem; border-radius: 10px; }
+
+    /* Area canvas + overlay (start / pausa / vittoria) */
+    .stage-wrap {
+      position: relative;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      overflow: hidden;
+      background: #0f172a;
+      line-height: 0;
+    }
+    canvas#game {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #0f172a;
+    }
+    #toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      max-width: 88%;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #38bdf8;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(3px);
+      line-height: 1.5;
+      overflow-y: auto;
+    }
+    .overlay.hidden { display: none; }
+    .panel {
+      width: 100%;
+      max-width: 640px;
+      padding: 30px 32px;
+      border-radius: 20px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      text-align: center;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+    }
+    .panel h2 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .panel p { color: #cbd5e1; margin-bottom: 12px; }
+    .panel .chain {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .panel .chain span {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .panel .chain .c-blue { color: #7dd3fc; border-color: #38bdf8; }
+    .panel .chain .c-lever { color: #a5b4fc; border-color: #818cf8; }
+    .panel .chain .c-red { color: #fca5a5; border-color: #ef4444; }
+    .panel .chain .c-gold { color: #fcd34d; border-color: #f59e0b; }
+    .panel .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .panel .keys-hint { color: #94a3b8; font-size: 0.88rem; margin-top: 16px; }
+    kbd {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-bottom-width: 2px;
+      font-family: inherit;
+      font-size: 0.82em;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    /* Scheda profilo nella schermata di vittoria */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin: 18px 0 4px;
+    }
+    .profile-grid .cell {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .profile-grid .cell.wide { grid-column: 1 / -1; }
+    .profile-grid .label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 3px;
+    }
+    .profile-grid .value { color: #f8fafc; font-weight: 600; font-size: 0.97rem; }
+    .profile-grid .value small { color: #94a3b8; font-weight: 400; }
+    .win-stats { color: #94a3b8; font-size: 0.92rem; margin-top: 12px; }
+    .win-stats strong { color: #f8fafc; }
+    .trophy-emoji { font-size: 2.6rem; line-height: 1; display: block; margin-bottom: 6px; }
+    @media (max-width: 560px) {
+      .profile-grid { grid-template-columns: 1fr; }
+      .panel { padding: 22px 18px; }
+      h1 { font-size: 1.6rem; }
+    }
+
+    /* ---------- Controlli touch (solo dispositivi touch) ---------- */
+    .touch-controls { display: none; }
+    @media (pointer: coarse) {
+      .stage-wrap { border-radius: 0; }
+      .touch-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-top: none;
+        border-radius: 0 0 16px 16px;
+      }
+      .dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 52px);
+        grid-template-rows: repeat(2, 52px);
+        gap: 6px;
+      }
+      .touch-btn {
+        width: 52px; height: 52px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 1.25rem;
+        font-weight: 800;
+        font-family: inherit;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .touch-btn:active { background: #38bdf8; color: #0f172a; }
+      .touch-btn.wide { width: 86px; height: 64px; font-size: 0.95rem; }
+      .dpad .up { grid-column: 2; }
+      .dpad .left { grid-column: 1; grid-row: 2; }
+      .dpad .down { grid-column: 2; grid-row: 2; }
+      .dpad .right { grid-column: 3; grid-row: 2; }
+    }
+
+    .controls-help {
+      margin-top: 14px;
+      color: #94a3b8;
+      font-size: 0.92rem;
+      text-align: center;
+      line-height: 2;
     }
     footer {
-      margin-top: 48px;
+      margin-top: 36px;
       color: #64748b;
       font-size: 0.85rem;
       text-align: center;
@@ -81,19 +306,1085 @@
   </style>
 </head>
 <body>
+
   <header>
-    <h1>Davide Laganà</h1>
-    <p class="subtitle">Versione 2D · In arrivo</p>
+    <div>
+      <h1>Davide Laganà</h1>
+      <p class="subtitle">Versione 2D · Il Labirinto — un'avventura top-down in stile Zelda</p>
+    </div>
+    <a href="index.html" class="btn">← Torna alla home</a>
   </header>
 
-  <div class="card">
-    <h2>Versione 2D</h2>
-    <p>Questa pagina è ancora in costruzione. Presto qui troverai una versione 2D del portfolio.</p>
-    <a href="index.html" class="btn">Torna alla home</a>
-  </div>
+  <main class="game-shell">
+    <!-- HUD: obiettivo corrente, chiavi, gemme, tempo -->
+    <div class="hud" aria-live="polite">
+      <div id="objectiveText"><span class="obj-label">Obiettivo:</span> Trova la Chiave Blu</div>
+      <span class="chip" id="chipBlue"><span class="dot"></span>Chiave Blu</span>
+      <span class="chip" id="chipLever"><span class="dot"></span>Leva</span>
+      <span class="chip" id="chipRed"><span class="dot"></span>Chiave Rossa</span>
+      <span class="chip stat">💎 <span id="gemCount">0</span></span>
+      <span class="chip stat">⏱ <span id="timeVal">0:00</span></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="soundBtn" aria-label="Attiva o disattiva audio">🔊 Audio</button>
+      <button type="button" class="btn ghost" id="restartBtn">↺ Ricomincia</button>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="game" width="960" height="640" aria-label="Gioco 2D top-down: esplora il labirinto, raccogli le chiavi colorate, attiva la leva e raggiungi il trofeo"></canvas>
+      <div id="toast" role="status"></div>
+
+      <!-- Schermata iniziale -->
+      <div class="overlay" id="startOverlay">
+        <div class="panel">
+          <h2>Il Labirinto di Davide</h2>
+          <p>Esplora il labirinto, risolvi i tre enigmi in sequenza e raggiungi il trofeo finale.</p>
+          <div class="chain">
+            <span class="c-blue">🔑 Chiave Blu → Porta Blu</span>
+            <span class="c-lever">🕹 Leva → Cancello</span>
+            <span class="c-red">🔑 Chiave Rossa → Porta Rossa</span>
+            <span class="c-gold">🏆 Trofeo</span>
+          </div>
+          <p class="keys-hint">
+            Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>E</kbd> attiva la leva<br>
+            <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
+          </p>
+          <div class="actions">
+            <button type="button" class="btn" id="startBtn">▶ Inizia l'avventura</button>
+            <a href="index.html" class="btn ghost">Torna alla home</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Schermata di pausa -->
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="panel">
+          <h2>Pausa</h2>
+          <p>Il labirinto ti aspetta. Premi <kbd>P</kbd> per riprendere.</p>
+          <div class="actions">
+            <button type="button" class="btn" id="resumeBtn">▶ Riprendi</button>
+            <a href="index.html" class="btn ghost">Torna alla home</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Schermata di vittoria con il profilo -->
+      <div class="overlay hidden" id="victoryOverlay">
+        <div class="panel">
+          <span class="trophy-emoji">🏆</span>
+          <h2>Trofeo conquistato!</h2>
+          <p>Hai risolto tutti gli enigmi del labirinto. Ecco chi sei:</p>
+
+          <div class="profile-grid">
+            <div class="cell wide">
+              <div class="label">Ruolo</div>
+              <div class="value">Software Engineer <small>· NTT DATA Italia</small></div>
+            </div>
+            <div class="cell">
+              <div class="label">Esperienza</div>
+              <div class="value">Oltre 5 anni</div>
+            </div>
+            <div class="cell">
+              <div class="label">Certificazione</div>
+              <div class="value">Microsoft Azure AZ-900</div>
+            </div>
+            <div class="cell wide">
+              <div class="label">Skill</div>
+              <div class="value">
+                Linguaggi: C# / TypeScript / SQL<br>
+                Framework: Angular / .NET<br>
+                <small>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server</small>
+              </div>
+            </div>
+            <div class="cell wide">
+              <div class="label">Educazione</div>
+              <div class="value">Università di Pisa <small>· BSc Computer Science</small></div>
+            </div>
+          </div>
+
+          <p class="win-stats">Tempo: <strong id="finalTime">0:00</strong> · Gemme raccolte: <strong id="finalGems">0</strong></p>
+
+          <div class="actions">
+            <a class="btn" href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn indigo" href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn ghost" id="againBtn">↺ Gioca ancora</button>
+            <a href="index.html" class="btn ghost">Torna alla home</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controlli touch, visibili solo su dispositivi touch -->
+    <div class="touch-controls" aria-hidden="false">
+      <div class="dpad">
+        <button type="button" class="touch-btn up" data-key="ArrowUp" aria-label="Su">↑</button>
+        <button type="button" class="touch-btn left" data-key="ArrowLeft" aria-label="Sinistra">←</button>
+        <button type="button" class="touch-btn down" data-key="ArrowDown" aria-label="Giù">↓</button>
+        <button type="button" class="touch-btn right" data-key="ArrowRight" aria-label="Destra">→</button>
+      </div>
+      <button type="button" class="touch-btn wide" id="touchInteract">E · Leva</button>
+    </div>
+
+    <p class="controls-help">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Frecce — muoviti · <kbd>E</kbd> — interagisci con la leva ·
+      <kbd>P</kbd> — pausa · <kbd>R</kbd> — ricomincia
+    </p>
+  </main>
 
   <footer>
-    &copy; 2026 Davide Laganà · <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
+    &copy; 2026 Davide Laganà · <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a> ·
+    <a href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">LinkedIn</a>
   </footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   IL LABIRINTO DI DAVIDE — gioco 2D top-down in stile Zelda (singolo file)
+   - Canvas 960x640, camera che segue il giocatore su una mappa 30x20 tile
+   - Mappa a griglia costruita con stanze e corridoi (carveRect)
+   - Catena di enigmi: Chiave Blu -> Porta Blu -> Leva -> Cancello ->
+     Chiave Rossa -> Porta Rossa -> Trofeo (la vittoria mostra il profilo)
+   - Texture interamente procedurali generate con Canvas API (offscreen)
+   - Audio sintetizzato via WebAudio (nessun file esterno)
+   ===================================================================== */
+
+/* ---------------- Costanti ---------------- */
+const TILE = 48;              // dimensione di una tile in pixel
+const VIEW_W = 960, VIEW_H = 640;
+const MAP_W = 30, MAP_H = 20;
+const PLAYER_SPEED = 215;     // pixel/secondo
+const PLAYER_HW = 13;         // semi-larghezza hitbox giocatore
+const PLAYER_HH = 11;         // semi-altezza hitbox giocatore
+
+const COLORS = {
+  blue: "#38bdf8", blueDark: "#0284c7",
+  indigo: "#818cf8",
+  red: "#ef4444", redDark: "#b91c1c",
+  gold: "#fbbf24",
+};
+
+/* ---------------- Elementi DOM ---------------- */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const el = {
+  objective: document.getElementById("objectiveText"),
+  chipBlue: document.getElementById("chipBlue"),
+  chipRed: document.getElementById("chipRed"),
+  chipLever: document.getElementById("chipLever"),
+  gemCount: document.getElementById("gemCount"),
+  timeVal: document.getElementById("timeVal"),
+  toast: document.getElementById("toast"),
+  startOverlay: document.getElementById("startOverlay"),
+  pauseOverlay: document.getElementById("pauseOverlay"),
+  victoryOverlay: document.getElementById("victoryOverlay"),
+  finalTime: document.getElementById("finalTime"),
+  finalGems: document.getElementById("finalGems"),
+  soundBtn: document.getElementById("soundBtn"),
+};
+
+/* ---------------- Utility ---------------- */
+// Generatore pseudo-random deterministico (per texture stabili tra i frame)
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash2(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function fmtTime(sec) {
+  const s = Math.floor(sec);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function tileCenter(tx, ty) { return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE }; }
+
+/* ---------------- Texture procedurali (offscreen canvas) ---------------- */
+function makeTileCanvas(draw) {
+  const c = document.createElement("canvas");
+  c.width = TILE; c.height = TILE;
+  draw(c.getContext("2d"));
+  return c;
+}
+// Pavimento in pietra: lastre con fughe scure e speckles
+function makeFloorTile(seed, base) {
+  return makeTileCanvas((g) => {
+    const rnd = mulberry32(seed);
+    g.fillStyle = base;
+    g.fillRect(0, 0, TILE, TILE);
+    // variazione di luminosità
+    g.fillStyle = "rgba(255,255,255," + (rnd() * 0.04).toFixed(3) + ")";
+    g.fillRect(0, 0, TILE, TILE);
+    // fughe tra lastre
+    g.strokeStyle = "rgba(15,23,42,0.55)";
+    g.lineWidth = 2;
+    g.strokeRect(1, 1, TILE - 2, TILE - 2);
+    g.beginPath();
+    g.moveTo(0, TILE / 2); g.lineTo(TILE, TILE / 2);
+    g.moveTo(TILE / 2, 0); g.lineTo(TILE / 2, TILE);
+    g.stroke();
+    // speckles
+    for (let i = 0; i < 22; i++) {
+      g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.14)";
+      g.fillRect(rnd() * TILE, rnd() * TILE, 2, 2);
+    }
+    // qualche crepa decorativa
+    if (rnd() > 0.62) {
+      g.strokeStyle = "rgba(15,23,42,0.35)";
+      g.lineWidth = 1;
+      g.beginPath();
+      let cx = rnd() * TILE, cy = rnd() * TILE;
+      g.moveTo(cx, cy);
+      for (let i = 0; i < 3; i++) { cx += (rnd() - 0.5) * 16; cy += (rnd() - 0.5) * 16; g.lineTo(cx, cy); }
+      g.stroke();
+    }
+  });
+}
+// Muro in mattoni scuri con bordo superiore in luce
+function makeWallTile(seed) {
+  return makeTileCanvas((g) => {
+    const rnd = mulberry32(seed);
+    const grad = g.createLinearGradient(0, 0, 0, TILE);
+    grad.addColorStop(0, "#475569");
+    grad.addColorStop(0.35, "#334155");
+    grad.addColorStop(1, "#1e293b");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, TILE, TILE);
+    // corsi di mattoni sfalsati
+    g.strokeStyle = "rgba(15,23,42,0.6)";
+    g.lineWidth = 2;
+    const rows = 3, rh = TILE / rows;
+    for (let r = 0; r <= rows; r++) {
+      g.beginPath(); g.moveTo(0, r * rh); g.lineTo(TILE, r * rh); g.stroke();
+    }
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (TILE / 4);
+      for (let cx = off; cx <= TILE; cx += TILE / 2) {
+        g.beginPath(); g.moveTo(cx, r * rh); g.lineTo(cx, (r + 1) * rh); g.stroke();
+      }
+    }
+    // speckles e bordo superiore illuminato
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.15)";
+      g.fillRect(rnd() * TILE, rnd() * TILE, 2, 2);
+    }
+    g.fillStyle = "rgba(129,140,248,0.35)";
+    g.fillRect(0, 0, TILE, 3);
+  });
+}
+const floorTiles = [
+  makeFloorTile(11, "#24344d"),
+  makeFloorTile(47, "#1e2c42"),
+  makeFloorTile(83, "#28395a"),
+];
+const wallTile = makeWallTile(7);
+
+/* ---------------- Mappa ----------------
+   Griglia di caratteri:
+   '#' muro · '.' pavimento · 'b' porta blu · 'r' porta rossa · 'g' cancello (leva)
+   La mappa è "scolpita" con stanze e corridoi larghi 2 tile.
+   Catena degli enigmi (nessun bypass possibile):
+   start (sud-ovest) -> stanza nord-ovest (Chiave Blu) -> corridoio centrale
+   (Porta Blu) -> corridoio nord -> stanza della leva -> cancello sud-est ->
+   stanza Chiave Rossa -> corridoio est (Porta Rossa) -> stanza del Trofeo. */
+let grid = [];
+
+function buildMap() {
+  grid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill("#"));
+  const carveRect = (x, y, w, h) => {
+    for (let yy = y; yy < y + h; yy++)
+      for (let xx = x; xx < x + w; xx++)
+        if (xx >= 0 && xx < MAP_W && yy >= 0 && yy < MAP_H) grid[yy][xx] = ".";
+  };
+  const setTile = (x, y, ch) => { grid[y][x] = ch; };
+
+  // --- Stanze ---
+  carveRect(1, 14, 6, 4);    // stanza di partenza (sud-ovest)
+  carveRect(1, 2, 6, 4);     // stanza della Chiave Blu (nord-ovest)
+  carveRect(14, 2, 6, 4);    // stanza della leva (nord, centro)
+  carveRect(21, 2, 3, 4);    // deposito con gemme (nord-est, separato da muro x=20)
+  carveRect(19, 14, 6, 4);   // stanza della Chiave Rossa (sud-est)
+  carveRect(25, 2, 4, 4);    // stanza del Trofeo (nord-est)
+
+  // --- Corridoi ---
+  carveRect(2, 6, 2, 8);     // corridoio ovest: partenza <-> Chiave Blu
+  carveRect(7, 15, 5, 2);    // corridoio sud: partenza -> corridoio centrale
+  carveRect(10, 7, 2, 10);   // corridoio centrale verticale (qui sta la Porta Blu)
+  carveRect(7, 9, 2, 6);     // vicolo cieco con gemme (muro x=9: nessun bypass)
+  carveRect(10, 7, 11, 2);   // corridoio nord: centrale -> leva / cancello
+  carveRect(16, 6, 2, 1);    // collegamento stanza leva <-> corridoio nord
+  carveRect(21, 6, 3, 3);    // collegamento deposito <-> corridoio nord
+  carveRect(19, 9, 2, 8);    // corridoio sud-est verso Chiave Rossa (qui sta il cancello)
+  carveRect(25, 15, 3, 2);   // raccordo stanza Rossa -> corridoio del Trofeo
+  carveRect(26, 6, 2, 9);    // corridoio verticale est (qui sta la Porta Rossa)
+
+  // --- Pilastri decorativi (ostacoli singoli dentro le stanze) ---
+  setTile(5, 15, "#");
+  setTile(5, 4, "#");
+  setTile(15, 3, "#");
+  setTile(22, 3, "#");
+  setTile(21, 15, "#");
+  setTile(27, 3, "#");
+
+  // --- Porte e cancello (ognuna blocca entrambe le tile del corridoio) ---
+  setTile(10, 12, "b"); setTile(11, 12, "b");   // Porta Blu
+  setTile(19, 10, "g"); setTile(20, 10, "g");   // Cancello della leva
+  setTile(26, 12, "r"); setTile(27, 12, "r");   // Porta Rossa
+
+  // --- Entità della partita ---
+  const items = [];
+  const addItem = (type, tx, ty) => items.push({ type, tx, ty, ...tileCenter(tx, ty), taken: false });
+
+  addItem("blueKey", 2, 3);
+  addItem("redKey", 23, 16);
+  addItem("gem", 5, 2);  addItem("gem", 8, 10); addItem("gem", 7, 13);
+  addItem("gem", 10, 9); addItem("gem", 13, 7); addItem("gem", 20, 8);
+  addItem("gem", 14, 5); addItem("gem", 21, 4); addItem("gem", 23, 2);
+  addItem("gem", 20, 17); addItem("gem", 24, 14); addItem("gem", 27, 8);
+  addItem("gem", 6, 17);
+
+  const lever = { ...tileCenter(18, 3), tx: 18, ty: 3, on: false };
+  const trophy = { ...tileCenter(26, 2), tx: 26, ty: 2 };
+  const startPos = tileCenter(2, 16);
+
+  // Slime pattuglianti (zone ampie: il giocatore può passarci accanto)
+  const slimes = [
+    { axis: "y", min: tileCenter(2, 8).y, max: tileCenter(2, 12).y, fixed: tileCenter(2, 8).x, pos: tileCenter(2, 10).y, dir: 1, speed: 55 },
+    { axis: "x", min: tileCenter(11, 7).x, max: tileCenter(19, 7).x, fixed: tileCenter(11, 7).y, pos: tileCenter(15, 7).x, dir: -1, speed: 70 },
+    { axis: "x", min: tileCenter(20, 16).x, max: tileCenter(23, 16).x, fixed: tileCenter(20, 16).y, pos: tileCenter(22, 16).x, dir: 1, speed: 65 },
+  ];
+
+  return { items, lever, trophy, startPos, slimes };
+}
+
+function tileAt(tx, ty) {
+  if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) return "#";
+  return grid[ty][tx];
+}
+function isSolidChar(ch) { return ch === "#" || ch === "b" || ch === "r" || ch === "g"; }
+
+/* ---------------- Stato del gioco ---------------- */
+let state = "ready"; // ready | playing | paused | won
+let world = null;
+let player = null;
+let flags = null;
+let elapsed = 0;
+let toastTimer = null;
+let bumpCooldown = 0;
+
+function resetGame() {
+  world = buildMap();
+  player = {
+    x: world.startPos.x, y: world.startPos.y,
+    dirX: 0, dirY: 1, moving: false, walkPhase: 0, invuln: 0,
+  };
+  flags = { hasBlue: false, hasRed: false, leverOn: false, gems: 0 };
+  elapsed = 0;
+  bumpCooldown = 0;
+  updateHUD();
+}
+
+function openDoor(char) {
+  let opened = false;
+  for (let y = 0; y < MAP_H; y++)
+    for (let x = 0; x < MAP_W; x++)
+      if (grid[y][x] === char) { grid[y][x] = "."; opened = true; }
+  return opened;
+}
+
+/* ---------------- HUD / obiettivi / toast ---------------- */
+const OBJECTIVES = [
+  { test: () => !flags.hasBlue, text: "Trova la Chiave Blu nella stanza a nord-ovest" },
+  { test: () => flags.hasBlue && !world.lever.on, text: "Apri la Porta Blu nel corridoio centrale, poi attiva la Leva a nord" },
+  { test: () => world.lever.on && !flags.hasRed, text: "Scendi a sud-est e prendi la Chiave Rossa" },
+  { test: () => flags.hasRed, text: "Apri la Porta Rossa a est e raggiungi il Trofeo!" },
+];
+
+function updateHUD() {
+  if (!flags) return;
+  el.chipBlue.classList.toggle("has-blue", flags.hasBlue);
+  el.chipRed.classList.toggle("has-red", flags.hasRed);
+  el.chipLever.classList.toggle("has-lever", flags.leverOn);
+  el.gemCount.textContent = String(flags.gems);
+  el.timeVal.textContent = fmtTime(elapsed);
+  const obj = OBJECTIVES.find((o) => o.test());
+  el.objective.innerHTML = '<span class="obj-label">Obiettivo:</span> ' +
+    (obj ? obj.text : "Trofeo raggiunto!");
+}
+
+function showToast(msg, ms) {
+  el.toast.textContent = msg;
+  el.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.toast.classList.remove("show"), ms || 2600);
+}
+
+/* ---------------- Audio sintetizzato (WebAudio) ---------------- */
+let audioCtx = null;
+let soundOn = true;
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function beep(freq, dur, type, delay, slideTo) {
+  if (!soundOn || !audioCtx) return;
+  const t0 = audioCtx.currentTime + (delay || 0);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || "square";
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  gain.gain.setValueAtTime(0.12, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  gem: () => beep(1180, 0.12, "sine", 0, 1760),
+  key: () => { beep(880, 0.12, "square"); beep(1320, 0.2, "square", 0.1); },
+  door: () => beep(220, 0.35, "sawtooth", 0, 110),
+  lever: () => { beep(300, 0.08, "square"); beep(660, 0.16, "square", 0.09); },
+  bump: () => beep(140, 0.12, "square"),
+  hurt: () => beep(200, 0.2, "sawtooth", 0, 90),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.28, "triangle", i * 0.16)),
+};
+
+/* ---------------- Input ---------------- */
+const keys = {};
+const PREVENT = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"];
+
+window.addEventListener("keydown", (e) => {
+  if (PREVENT.includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === "KeyE" || e.code === "Space") tryInteract();
+  if (e.code === "KeyP") togglePause();
+  if (e.code === "KeyR" && (state === "playing" || state === "won" || state === "paused")) restart();
+});
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+// Pulsanti touch: stessa mappa dei codici tastiera
+document.querySelectorAll(".touch-btn[data-key]").forEach((btn) => {
+  const code = btn.getAttribute("data-key");
+  const on = (e) => { e.preventDefault(); keys[code] = true; };
+  const off = (e) => { e.preventDefault(); keys[code] = false; };
+  btn.addEventListener("pointerdown", on);
+  btn.addEventListener("pointerup", off);
+  btn.addEventListener("pointerleave", off);
+  btn.addEventListener("pointercancel", off);
+});
+document.getElementById("touchInteract").addEventListener("pointerdown", (e) => {
+  e.preventDefault(); tryInteract();
+});
+
+/* ---------------- Interazioni ---------------- */
+function nearLever() {
+  const d = Math.hypot(player.x - world.lever.x, player.y - world.lever.y);
+  return d < TILE * 1.25;
+}
+
+function tryInteract() {
+  initAudio();
+  if (state !== "playing" || !world) return;
+  if (nearLever() && !world.lever.on) {
+    world.lever.on = true;
+    flags.leverOn = true;
+    if (openDoor("g")) {
+      sfx.lever();
+      showToast("🕹 Leva attivata! Il cancello a sud-est si è aperto.");
+    }
+    updateHUD();
+  }
+}
+
+function bumpMessage(ch) {
+  if (!ch || bumpCooldown > 0) return;
+  bumpCooldown = 3;
+  if (ch === "b" && !flags.hasBlue) { showToast("🔒 Porta Blu: ti serve la Chiave Blu (a nord-ovest)."); sfx.bump(); }
+  else if (ch === "r" && !flags.hasRed) { showToast("🔒 Porta Rossa: ti serve la Chiave Rossa (a sud-est)."); sfx.bump(); }
+  else if (ch === "g") { showToast("⛔ Cancello chiuso: attiva prima la Leva a nord."); sfx.bump(); }
+}
+
+// Apre una porta quando il giocatore la tocca, se ha la chiave giusta
+function tryOpenTouchedDoors() {
+  const pad = 7;
+  const x0 = Math.floor((player.x - PLAYER_HW - pad) / TILE);
+  const x1 = Math.floor((player.x + PLAYER_HW + pad) / TILE);
+  const y0 = Math.floor((player.y - PLAYER_HH - pad) / TILE);
+  const y1 = Math.floor((player.y + PLAYER_HH + pad) / TILE);
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
+      const ch = tileAt(tx, ty);
+      if (ch === "b" && flags.hasBlue && openDoor("b")) {
+        sfx.door(); showToast("🔓 Porta Blu aperta!"); updateHUD(); return;
+      }
+      if (ch === "r" && flags.hasRed && openDoor("r")) {
+        sfx.door(); showToast("🔓 Porta Rossa aperta! Il Trofeo è vicino…"); updateHUD(); return;
+      }
+    }
+  }
+}
+
+function checkPickups() {
+  for (const it of world.items) {
+    if (it.taken) continue;
+    if (Math.hypot(player.x - it.x, player.y - it.y) < 30) {
+      it.taken = true;
+      if (it.type === "gem") {
+        flags.gems++; sfx.gem();
+      } else if (it.type === "blueKey") {
+        flags.hasBlue = true; sfx.key();
+        showToast("🔑 Chiave Blu ottenuta! Ora apri la Porta Blu nel corridoio centrale.");
+      } else if (it.type === "redKey") {
+        flags.hasRed = true; sfx.key();
+        showToast("🔑 Chiave Rossa ottenuta! Vai alla Porta Rossa a est.");
+      }
+      updateHUD();
+    }
+  }
+  // Trofeo -> vittoria
+  if (Math.hypot(player.x - world.trophy.x, player.y - world.trophy.y) < 36) winGame();
+}
+
+function winGame() {
+  if (state !== "playing") return;
+  state = "won";
+  sfx.win();
+  el.finalTime.textContent = fmtTime(elapsed);
+  el.finalGems.textContent = String(flags.gems);
+  el.victoryOverlay.classList.remove("hidden");
+  updateHUD();
+}
+
+/* ---------------- Movimento e collisioni ---------------- */
+function collidesAt(cx, cy) {
+  const x0 = Math.floor((cx - PLAYER_HW) / TILE);
+  const x1 = Math.floor((cx + PLAYER_HW) / TILE);
+  const y0 = Math.floor((cy - PLAYER_HH) / TILE);
+  const y1 = Math.floor((cy + PLAYER_HH) / TILE);
+  const bumped = [];
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++) {
+      const ch = tileAt(tx, ty);
+      if (isSolidChar(ch)) bumped.push(ch);
+    }
+  return bumped;
+}
+
+function movePlayer(dt) {
+  let ix = 0, iy = 0;
+  if (keys["KeyA"] || keys["ArrowLeft"]) ix -= 1;
+  if (keys["KeyD"] || keys["ArrowRight"]) ix += 1;
+  if (keys["KeyW"] || keys["ArrowUp"]) iy -= 1;
+  if (keys["KeyS"] || keys["ArrowDown"]) iy += 1;
+
+  player.moving = ix !== 0 || iy !== 0;
+  if (!player.moving) return;
+
+  const len = Math.hypot(ix, iy);
+  ix /= len; iy /= len;
+  player.dirX = ix; player.dirY = iy;
+  player.walkPhase += dt * 10;
+
+  // Asse X
+  let nx = player.x + ix * PLAYER_SPEED * dt;
+  let hits = collidesAt(nx, player.y);
+  if (hits.length) {
+    bumpMessage(hits.find((h) => h !== "#"));
+    nx = ix > 0
+      ? Math.floor((nx + PLAYER_HW) / TILE) * TILE - PLAYER_HW - 0.01
+      : (Math.floor((nx - PLAYER_HW) / TILE) + 1) * TILE + PLAYER_HW + 0.01;
+    if (collidesAt(nx, player.y).length) nx = player.x;
+  }
+  player.x = nx;
+
+  // Asse Y
+  let ny = player.y + iy * PLAYER_SPEED * dt;
+  hits = collidesAt(player.x, ny);
+  if (hits.length) {
+    bumpMessage(hits.find((h) => h !== "#"));
+    ny = iy > 0
+      ? Math.floor((ny + PLAYER_HH) / TILE) * TILE - PLAYER_HH - 0.01
+      : (Math.floor((ny - PLAYER_HH) / TILE) + 1) * TILE + PLAYER_HH + 0.01;
+    if (collidesAt(player.x, ny).length) ny = player.y;
+  }
+  player.y = ny;
+}
+
+/* ---------------- Slime ---------------- */
+function slimePos(s) {
+  return s.axis === "x" ? { x: s.pos, y: s.fixed } : { x: s.fixed, y: s.pos };
+}
+function updateSlimes(dt) {
+  for (const s of world.slimes) {
+    s.pos += s.dir * s.speed * dt;
+    if (s.pos > s.max) { s.pos = s.max; s.dir = -1; }
+    if (s.pos < s.min) { s.pos = s.min; s.dir = 1; }
+    // Contatto con il giocatore: piccolo spintone + invulnerabilità breve
+    if (player.invuln <= 0) {
+      const p = slimePos(s);
+      const dx = player.x - p.x, dy = player.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 32 && d > 0) {
+        const push = 30;
+        const px = player.x + (dx / d) * push;
+        const py = player.y + (dy / d) * push;
+        if (!collidesAt(px, py).length) { player.x = px; player.y = py; }
+        player.invuln = 1.2;
+        sfx.hurt();
+        showToast("🟢 Ouch! Lo slime ti ha spinto indietro.");
+      }
+    }
+  }
+}
+
+/* ---------------- Aggiornamento ---------------- */
+function update(dt) {
+  elapsed += dt;
+  bumpCooldown = Math.max(0, bumpCooldown - dt);
+  player.invuln = Math.max(0, player.invuln - dt);
+  movePlayer(dt);
+  tryOpenTouchedDoors();
+  updateSlimes(dt);
+  checkPickups();
+  el.timeVal.textContent = fmtTime(elapsed);
+}
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+// Percorso rettangolare arrotondato (compatibile anche senza roundRect nativo)
+function roundRectPath(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function drawDoorTile(tx, ty, ch, t) {
+  const x = tx * TILE, y = ty * TILE;
+  const g = ctx;
+  g.save();
+  g.fillStyle = "#0f172a";
+  g.fillRect(x, y, TILE, TILE);
+
+  if (ch === "g") {
+    // Cancello a saracinesca (aperto dalla leva)
+    g.fillStyle = "#334155";
+    g.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+    g.fillStyle = "#94a3b8";
+    for (let i = 0; i < 4; i++) {
+      const bx = x + 8 + i * 10;
+      g.fillRect(bx, y + 10, 5, TILE - 16);
+      g.beginPath(); // punta
+      g.moveTo(bx, y + 10); g.lineTo(bx + 2.5, y + 4); g.lineTo(bx + 5, y + 10);
+      g.closePath(); g.fill();
+    }
+    g.fillStyle = "#64748b";
+    g.fillRect(x + 3, y + TILE / 2 - 4, TILE - 6, 8);
+  } else {
+    // Porta colorata con serratura
+    const col = ch === "b" ? COLORS.blue : COLORS.red;
+    const dark = ch === "b" ? COLORS.blueDark : COLORS.redDark;
+    const hasKey = ch === "b" ? flags.hasBlue : flags.hasRed;
+    const pulse = hasKey ? 0.25 + 0.2 * Math.sin(t * 5) : 0;
+    g.fillStyle = dark;
+    g.fillRect(x + 3, y + 2, TILE - 6, TILE - 4);
+    g.fillStyle = "#1e293b";
+    for (let i = 1; i < 4; i++) g.fillRect(x + 3 + i * (TILE - 6) / 4 - 1, y + 2, 2, TILE - 4);
+    g.fillStyle = col;
+    g.globalAlpha = 0.9;
+    g.fillRect(x + 3, y + 8, TILE - 6, 5);
+    g.fillRect(x + 3, y + TILE - 13, TILE - 6, 5);
+    g.globalAlpha = 1;
+    // lucchetto centrale (brilla se hai la chiave)
+    g.beginPath();
+    g.arc(x + TILE / 2, y + TILE / 2, 9 + pulse * 6, 0, Math.PI * 2);
+    g.fillStyle = hasKey ? col : "#475569";
+    g.fill();
+    g.strokeStyle = "#0f172a"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#0f172a";
+    g.beginPath();
+    g.arc(x + TILE / 2, y + TILE / 2 - 2, 2.4, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(x + TILE / 2 - 1.4, y + TILE / 2 - 1, 2.8, 5);
+  }
+  g.restore();
+}
+
+function drawKeyShape(x, y, color, rot, scale) {
+  const g = ctx;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.scale(scale, scale);
+  g.strokeStyle = color;
+  g.lineWidth = 5;
+  g.lineCap = "round";
+  // arco della chiave
+  g.beginPath(); g.arc(-8, 0, 7, 0, Math.PI * 2); g.stroke();
+  // stelo
+  g.beginPath(); g.moveTo(-2, 0); g.lineTo(14, 0); g.stroke();
+  // denti
+  g.beginPath();
+  g.moveTo(9, 0); g.lineTo(9, 7);
+  g.moveTo(14, 0); g.lineTo(14, 8);
+  g.stroke();
+  g.restore();
+}
+
+function drawItem(it, t) {
+  const g = ctx;
+  const bob = Math.sin(t * 3 + it.x) * 4;
+  if (it.type === "gem") {
+    const s = 10 + Math.sin(t * 3 + it.y) * 1.5;
+    g.save();
+    g.translate(it.x, it.y + bob * 0.6);
+    // alone
+    g.globalAlpha = 0.25;
+    g.fillStyle = COLORS.indigo;
+    g.beginPath(); g.arc(0, 0, s + 6, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+    // diamante
+    g.beginPath();
+    g.moveTo(0, -s); g.lineTo(s * 0.75, -s * 0.2); g.lineTo(0, s); g.lineTo(-s * 0.75, -s * 0.2);
+    g.closePath();
+    const grad = g.createLinearGradient(0, -s, 0, s);
+    grad.addColorStop(0, "#7dd3fc"); grad.addColorStop(1, "#818cf8");
+    g.fillStyle = grad; g.fill();
+    g.strokeStyle = "rgba(248,250,252,0.7)"; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillRect(-2, -s + 3, 3, 3);
+    g.restore();
+  } else {
+    const col = it.type === "blueKey" ? COLORS.blue : COLORS.red;
+    g.save();
+    // alone pulsante
+    g.globalAlpha = 0.22 + 0.1 * Math.sin(t * 4);
+    g.fillStyle = col;
+    g.beginPath(); g.arc(it.x, it.y + bob, 22, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+    drawKeyShape(it.x, it.y + bob, col, Math.sin(t * 2 + it.x) * 0.25, 1.25);
+    g.restore();
+  }
+}
+
+function drawLever(t) {
+  const g = ctx;
+  const L = world.lever;
+  g.save();
+  g.translate(L.x, L.y);
+  // base in pietra
+  g.fillStyle = "#475569";
+  g.strokeStyle = "#0f172a"; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, 4, 15, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = "#334155";
+  g.beginPath(); g.arc(0, 4, 10, 0, Math.PI * 2); g.fill();
+  // maniglia: inclinazione opposta a seconda dello stato (pivot al centro)
+  const kx = L.on ? 13 : -13, ky = -12;
+  g.strokeStyle = "#cbd5e1"; g.lineWidth = 4; g.lineCap = "round";
+  g.beginPath(); g.moveTo(0, 4); g.lineTo(kx, ky); g.stroke();
+  g.beginPath();
+  g.arc(kx, ky, 6, 0, Math.PI * 2);
+  g.fillStyle = L.on ? COLORS.indigo : "#94a3b8";
+  g.fill(); g.strokeStyle = "#0f172a"; g.lineWidth = 1.5; g.stroke();
+  if (L.on) {
+    g.globalAlpha = 0.3 + 0.15 * Math.sin(t * 4);
+    g.fillStyle = COLORS.indigo;
+    g.beginPath(); g.arc(0, 4, 22, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+  }
+  g.restore();
+
+  // Prompt "E" quando il giocatore è vicino
+  if (state === "playing" && !L.on && nearLever()) {
+    g.save();
+    const bw = 74, bh = 24;
+    const bx = L.x - bw / 2, by = L.y - TILE - 16 + Math.sin(t * 5) * 2;
+    g.fillStyle = "rgba(15,23,42,0.92)";
+    g.strokeStyle = COLORS.blue; g.lineWidth = 1.5;
+    roundRectPath(g, bx, by, bw, bh, 8);
+    g.fill(); g.stroke();
+    g.fillStyle = "#f8fafc";
+    g.font = "700 13px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.fillText("E · Attiva", L.x, by + 16);
+    g.restore();
+  }
+}
+
+function drawTrophy(t) {
+  const g = ctx;
+  const T = world.trophy;
+  const pulse = (t % 2) / 2; // onda del portale
+  g.save();
+  g.translate(T.x, T.y);
+  // anelli del portale
+  for (let i = 0; i < 2; i++) {
+    const r = 20 + ((pulse + i * 0.5) % 1) * 26;
+    g.globalAlpha = 0.5 * (1 - ((pulse + i * 0.5) % 1));
+    g.strokeStyle = COLORS.gold; g.lineWidth = 3;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  }
+  g.globalAlpha = 1;
+  // alone
+  g.globalAlpha = 0.22 + 0.08 * Math.sin(t * 4);
+  g.fillStyle = COLORS.gold;
+  g.beginPath(); g.arc(0, -4, 26, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+  const bob = Math.sin(t * 2.5) * 3;
+  g.translate(0, bob);
+  // coppa
+  const grad = g.createLinearGradient(0, -18, 0, 10);
+  grad.addColorStop(0, "#fde68a"); grad.addColorStop(0.5, "#fbbf24"); grad.addColorStop(1, "#b45309");
+  g.fillStyle = grad;
+  g.strokeStyle = "#92400e"; g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(-14, -16); g.lineTo(14, -16); g.lineTo(10, 4);
+  g.quadraticCurveTo(0, 10, -10, 4);
+  g.closePath(); g.fill(); g.stroke();
+  // manici
+  g.lineWidth = 3; g.strokeStyle = "#fbbf24";
+  g.beginPath(); g.arc(-16, -8, 6, Math.PI * 0.4, Math.PI * 1.5); g.stroke();
+  g.beginPath(); g.arc(16, -8, 6, -Math.PI * 0.5, Math.PI * 0.6); g.stroke();
+  // stelo e base
+  g.fillStyle = "#f59e0b";
+  g.fillRect(-3, 6, 6, 8);
+  g.fillRect(-10, 13, 20, 5);
+  // gemma centrale
+  g.fillStyle = COLORS.blue;
+  g.beginPath(); g.arc(0, -6, 4, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+
+function drawSlime(s, t) {
+  const g = ctx;
+  const p = slimePos(s);
+  const squash = 1 + Math.sin(t * 6 + s.fixed) * 0.12;
+  g.save();
+  g.translate(p.x, p.y);
+  // ombra
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.beginPath(); g.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2); g.fill();
+  g.scale(1 / squash, squash);
+  const grad = g.createRadialGradient(-5, -10, 3, 0, 0, 20);
+  grad.addColorStop(0, "#6ee7b7"); grad.addColorStop(1, "#059669");
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(0, 2, 16, Math.PI, 0); // cupola
+  g.lineTo(16, 12); g.lineTo(-16, 12);
+  g.closePath(); g.fill();
+  g.strokeStyle = "#064e3b"; g.lineWidth = 1.5; g.stroke();
+  // occhi
+  g.fillStyle = "#022c22";
+  g.beginPath(); g.arc(-6, 2, 2.6, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(6, 2, 2.6, 0, Math.PI * 2); g.fill();
+  // bocca
+  g.strokeStyle = "#022c22"; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(0, 6, 4, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  g.restore();
+}
+
+function drawPlayer(t) {
+  const g = ctx;
+  // lampeggio durante l'invulnerabilità post-urto
+  if (player.invuln > 0 && Math.floor(t * 12) % 2 === 0) g.globalAlpha = 0.35;
+
+  const bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 2) * 1.2;
+  const step = player.moving ? Math.sin(player.walkPhase) * 5 : 0;
+  const lookX = clamp(player.dirX, -1, 1) * 2.2;
+  const lookY = clamp(player.dirY, -1, 1) * 1.6;
+
+  g.save();
+  g.translate(player.x, player.y);
+  // ombra
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.beginPath(); g.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); g.fill();
+  g.translate(0, -bob);
+
+  // piedi (alternati mentre cammina)
+  g.fillStyle = "#334155";
+  g.beginPath(); g.ellipse(-6 + step * 0.4, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(6 - step * 0.4, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
+
+  // corpo / tunica
+  const bodyGrad = g.createLinearGradient(0, -6, 0, 14);
+  bodyGrad.addColorStop(0, "#38bdf8"); bodyGrad.addColorStop(1, "#0284c7");
+  g.fillStyle = bodyGrad;
+  g.strokeStyle = "#0c4a6e"; g.lineWidth = 1.5;
+  roundRectPath(g, -11, -4, 22, 18, 7); g.fill(); g.stroke();
+  // cintura
+  g.fillStyle = "#fbbf24";
+  g.fillRect(-11, 8, 22, 3.5);
+
+  // scudo sul lato sinistro
+  g.save();
+  g.translate(-13, 4);
+  g.fillStyle = COLORS.indigo;
+  g.strokeStyle = "#312e81"; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = "#e0e7ff";
+  g.beginPath(); g.arc(0, 0, 2.5, 0, Math.PI * 2); g.fill();
+  g.restore();
+
+  // spada sul lato destro (si inclina verso la direzione)
+  g.save();
+  g.translate(13, 4);
+  g.rotate(player.dirX >= 0 ? 0.5 : -0.5);
+  g.strokeStyle = "#451a03"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, 2); g.lineTo(0, 8); g.stroke();
+  g.fillStyle = "#e2e8f0";
+  g.fillRect(-2, -14, 4, 16);
+  g.beginPath(); g.moveTo(-2, -14); g.lineTo(0, -19); g.lineTo(2, -14); g.closePath(); g.fill();
+  g.fillStyle = "#fbbf24";
+  g.fillRect(-5, 1, 10, 3);
+  g.restore();
+
+  // testa
+  g.fillStyle = "#f1c27d";
+  g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(0, -13, 10, 0, Math.PI * 2); g.fill(); g.stroke();
+  // capelli
+  g.fillStyle = "#1e293b";
+  g.beginPath(); g.arc(0, -15, 10, Math.PI, Math.PI * 2); g.fill();
+  g.fillRect(-10, -15, 20, 4);
+  // occhi orientati nella direzione di marcia
+  g.fillStyle = "#0f172a";
+  g.beginPath(); g.arc(-3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
+  // sorriso
+  g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(lookX, -8 + lookY, 3.2, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+
+  g.restore();
+  g.globalAlpha = 1;
+}
+
+function render(t) {
+  const g = ctx;
+  g.fillStyle = "#0f172a";
+  g.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (!world) return;
+
+  // Camera centrata sul giocatore, clampata ai bordi della mappa
+  const camX = clamp(player.x - VIEW_W / 2, 0, MAP_W * TILE - VIEW_W);
+  const camY = clamp(player.y - VIEW_H / 2, 0, MAP_H * TILE - VIEW_H);
+
+  g.save();
+  g.translate(-Math.round(camX), -Math.round(camY));
+
+  const x0 = Math.max(0, Math.floor(camX / TILE));
+  const x1 = Math.min(MAP_W - 1, Math.ceil((camX + VIEW_W) / TILE));
+  const y0 = Math.max(0, Math.floor(camY / TILE));
+  const y1 = Math.min(MAP_H - 1, Math.ceil((camY + VIEW_H) / TILE));
+
+  // Pavimenti (varianti deterministiche per tile)
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++) {
+      if (grid[ty][tx] !== "#") {
+        const v = floorTiles[hash2(tx, ty) % floorTiles.length];
+        g.drawImage(v, tx * TILE, ty * TILE);
+      }
+    }
+  // Muri (con ombra sul pavimento sottostante)
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++) {
+      if (grid[ty][tx] === "#") {
+        if (tileAt(tx, ty + 1) !== "#") {
+          g.fillStyle = "rgba(0,0,0,0.35)";
+          g.fillRect(tx * TILE, (ty + 1) * TILE - 2, TILE, 12);
+        }
+        g.drawImage(wallTile, tx * TILE, ty * TILE);
+      }
+    }
+  // Porte / cancello
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++) {
+      const ch = grid[ty][tx];
+      if (ch === "b" || ch === "r" || ch === "g") drawDoorTile(tx, ty, ch, t);
+    }
+
+  // Oggetti
+  for (const it of world.items) if (!it.taken) drawItem(it, t);
+  drawLever(t);
+  drawTrophy(t);
+
+  // Entità (slime poi giocatore)
+  for (const s of world.slimes) drawSlime(s, t);
+  drawPlayer(t);
+
+  g.restore();
+
+  // Vignettatura leggera per profondità
+  const grad = g.createRadialGradient(
+    VIEW_W / 2, VIEW_H / 2, Math.min(VIEW_W, VIEW_H) * 0.45,
+    VIEW_W / 2, VIEW_H / 2, Math.max(VIEW_W, VIEW_H) * 0.75
+  );
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(1, "rgba(0,0,0,0.28)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, VIEW_W, VIEW_H);
+}
+
+/* ---------------- Flusso di gioco / UI ---------------- */
+function startGame() {
+  initAudio();
+  resetGame();
+  state = "playing";
+  el.startOverlay.classList.add("hidden");
+  el.victoryOverlay.classList.add("hidden");
+  el.pauseOverlay.classList.add("hidden");
+  showToast("Benvenuto nel labirinto! Trova la Chiave Blu a nord-ovest. 🔑", 3400);
+}
+
+function restart() {
+  startGame();
+}
+
+function togglePause() {
+  if (state === "playing") {
+    state = "paused";
+    el.pauseOverlay.classList.remove("hidden");
+  } else if (state === "paused") {
+    state = "playing";
+    el.pauseOverlay.classList.add("hidden");
+  }
+}
+
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("againBtn").addEventListener("click", startGame);
+document.getElementById("resumeBtn").addEventListener("click", togglePause);
+document.getElementById("restartBtn").addEventListener("click", () => {
+  if (state !== "ready") startGame();
+});
+el.soundBtn.addEventListener("click", () => {
+  soundOn = !soundOn;
+  el.soundBtn.textContent = soundOn ? "🔊 Audio" : "🔇 Audio";
+  if (soundOn) { initAudio(); beep(880, 0.1, "sine"); }
+});
+
+/* ---------------- Loop principale ---------------- */
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  if (state === "playing") update(dt);
+  render(now / 1000);
+  requestAnimationFrame(loop);
+}
+
+// Stato iniziale: scena visibile dietro la schermata di start
+resetGame();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
