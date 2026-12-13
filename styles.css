@@ -7,7 +7,7 @@ body {
   background: #111;
   color: #00ff00;
   line-height: 1.6;
-  padding-top: 72px; /* 20px padding + ~32px content height + some extra for safety */
+  padding-top: 72px; /* compensa l'header fixed su desktop */
   position: relative;
 }
 
@@ -702,6 +702,10 @@ nav a:hover {
     position: relative;
   }
 
+  body {
+    padding-top: 0;
+  }
+
   .nav-menu {
     display: none;
   }
@@ -716,6 +720,8 @@ nav a:hover {
     right: 0;
     width: 100%;
     max-width: none;
+    max-height: 85vh;
+    overflow-y: auto;
     background: #181818;
     border-bottom: 2px solid #00ff00;
     box-shadow: 0 2px 0 #003300;
