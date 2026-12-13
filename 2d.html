@@ -595,7 +595,8 @@
    IL LABIRINTO DI DAVIDE — gioco 2D top-down in stile Zelda (singolo file)
    - Canvas a schermo intero: dimensioni = finestra (innerWidth/innerHeight),
      con supporto DPR; la camera segue il giocatore sulla mappa 30x20 tile
-   - Texture Hyptosis caricate da asset2d/ con new Image() (con fallback
+   - Texture Hyptosis (terreno/muri/porte/tesori) e personaggi LPC da
+     asset2d/lpc_entry/png/ caricate con new Image() (con fallback
      procedurale Canvas API per ogni elemento se un'immagine non carica)
    - Fog of war: solo un raggio intorno al giocatore è visibile, le tile
      già visitate restano sotto un velo scuro, quelle mai viste sono nere
@@ -736,8 +737,8 @@ function fmtTime(sec) {
 }
 function tileCenter(tx, ty) { return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE }; }
 
-/* ---------------- Texture Hyptosis (asset2d/) ----------------
-   Tutte e 6 le immagini sono caricate con new Image() da percorsi relativi.
+/* ---------------- Texture Hyptosis + LPC (asset2d/) ----------------
+   Tutte le immagini sono caricate con new Image() da percorsi relativi.
    Se unanon carica (onerror), per quell'elemento si continua a usare il
    disegno procedurale Canvas API: il gioco non si rompe mai.
    Nota sul batch 2: il file su disco si chiama
@@ -750,6 +751,17 @@ const TEX_FILES = [
   { key: "batch4", src: "asset2d/hyptosis_tile-art-batch-4.png" },
   { key: "batch5", src: "asset2d/hyptosis_tile-art-batch-5.png" },
   { key: "sprites", src: "asset2d/hyptosis_sprites-and-tiles-for-you.png" },
+  // Personaggi LPC (asset2d/lpc_entry/png/): sheet 64x64 a frame.
+  // Player = BODY_male walkcycle + strati separati allineati sullo stesso sheet;
+  // villain = BODY_skeleton della cartella slash/; slime = nessun LPC adatto,
+  // si riusa il torso in pelle scura come texture interna del blob procedurale.
+  { key: "lpcPlayerBody",   src: "asset2d/lpc_entry/png/walkcycle/BODY_male.png" },
+  { key: "lpcPlayerHair",   src: "asset2d/lpc_entry/png/walkcycle/HEAD_hair_blonde.png" },
+  { key: "lpcTorsoLeather", src: "asset2d/lpc_entry/png/walkcycle/TORSO_leather_armor_torso.png" },
+  { key: "lpcPlayerLegs",   src: "asset2d/lpc_entry/png/walkcycle/LEGS_pants_greenish.png" },
+  { key: "lpcPlayerFeet",   src: "asset2d/lpc_entry/png/walkcycle/FEET_shoes_brown.png" },
+  { key: "lpcPlayerBelt",   src: "asset2d/lpc_entry/png/walkcycle/BELT_leather.png" },
+  { key: "lpcVillainBody",  src: "asset2d/lpc_entry/png/slash/BODY_skeleton.png" },
 ];
 const TEX = {};        // key -> HTMLImageElement (o null se non caricata)
 const TEX_OK = {};     // key -> true quando l'immagine è pronta da disegnare
@@ -768,12 +780,15 @@ function loadTextures() {
   }
 }
 loadTextures();
-window.__gameTextures = TEX; // utile per verifiche/debug: le 6 immagini caricate
+window.__gameTextures = TEX; // utile per verifiche/debug: tutte le immagini caricate
 
-/* Ritagli (crop) scelti dentro gli sprite sheet Hyptosis.
+/* Ritagli (crop): Hyptosis per terreno/muri/porte/tesori, LPC per i personaggi.
    Ogni crop è usato solo se la sua immagine è caricata: altrimenti vale
    il disegno procedurale corrispondente (pavimento, muri, porte, chiavi,
-   leva, tesori, personaggio, malvagio, slime, gemme). */
+   leva, tesori, personaggio, malvagio, slime, gemme).
+   I crop LPC qui sotto indicano il frame idle rivolto in giù (riga 2, colonna 0
+   di sheet 64x64); drawPlayer/drawVillain scelgono riga e colonna in base a
+   direzione guardata e fase di cammino usando LPC_ROW/drawLpcFrame. */
 const CROPS = {
   floor:    { tex: "batch5",  sx: 80,  sy: 200, sw: 90,  sh: 90 },   // pavimento in pietra di caverna
   wall:     { tex: "batch1",  sx: 764, sy: 500, sw: 78,  sh: 66 },   // muro di mattoni in pietra
@@ -781,9 +796,9 @@ const CROPS = {
   gemBg:    { tex: "batch2",  sx: 200, sy: 200, sw: 64,  sh: 64 },   // sfondo per le gemme
   keyBg:    { tex: "batch3",  sx: 300, sy: 300, sw: 80,  sh: 80 },   // sfondo per le chiavi
   leverBg:  { tex: "batch2",  sx: 420, sy: 420, sw: 80,  sh: 80 },   // sfondo per la leva
-  player:   { tex: "sprites", sx: 755, sy: 200, sw: 70,  sh: 80 },   // guerriera con spada dello sprite sheet
-  villain:  { tex: "sprites", sx: 6,   sy: 30,  sw: 74,  sh: 62 },   // bestia malvagia dello sprite sheet
-  slime:    { tex: "sprites", sx: 468, sy: 382, sw: 96,  sh: 88, keyWhite: true, keyMagenta: true }, // blob blu
+  player:   { tex: "lpcPlayerBody", sx: 0, sy: 128, sw: 64, sh: 64 }, // BODY_male walkcycle LPC (frame giù/idle; strati extra in LPC_PLAYER_LAYERS)
+  villain:  { tex: "lpcVillainBody", sx: 0, sy: 128, sw: 64, sh: 64 }, // BODY_skeleton slash LPC (frame giù/idle)
+  slime:    { tex: "lpcTorsoLeather", sx: 23, sy: 160, sw: 18, sh: 19 }, // torso LPC scuro (giù, petto) tinto verde dentro il blob; fallback procedurale se non carica
   treasureAbout:   { tex: "sprites", sx: 140, sy: 30,  sw: 68, sh: 82 },  // cubo di cristallo
   treasureProfile: { tex: "batch4",  sx: 120, sy: 120, sw: 96, sh: 96 },
   treasureConfig:  { tex: "batch4",  sx: 320, sy: 320, sw: 96, sh: 96 },
@@ -803,29 +818,21 @@ function drawCrop(crop, dx, dy, dw, dh, alpha) {
   ctx.restore();
   return true;
 }
-/* Ritaglio con sfondo bianco/magenta reso trasparente (cache su canvas offscreen):
-   serve per gli sprite contenuti in celle con sfondo pieno nello sprite sheet */
-const keyedCache = new Map();
-function keyedSprite(crop) {
-  if (!texReady(crop)) return null;
-  if (keyedCache.has(crop.tex + crop.sx + "," + crop.sy)) return keyedCache.get(crop.tex + crop.sx + "," + crop.sy);
-  const c = document.createElement("canvas");
-  c.width = crop.sw; c.height = crop.sh;
-  const g = c.getContext("2d");
-  g.drawImage(TEX[crop.tex], crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.sw, crop.sh);
-  try {
-    const data = g.getImageData(0, 0, crop.sw, crop.sh);
-    const px = data.data;
-    for (let i = 0; i < px.length; i += 4) {
-      const r = px[i], gg = px[i + 1], b = px[i + 2];
-      const nearWhite = r > 232 && gg > 232 && b > 232;
-      const nearMagenta = r > 170 && gg < 100 && b > 170;
-      if ((crop.keyWhite && nearWhite) || (crop.keyMagenta && nearMagenta)) px[i + 3] = 0;
-    }
-    g.putImageData(data, 0, 0);
-  } catch (e) { /* canvas non leggibile: si usa il ritaglio grezzo */ }
-  keyedCache.set(crop.tex + crop.sx + "," + crop.sy, c);
-  return c;
+/* Frame LPC: sheet 64x64 per frame, righe nell'ordine up/left/down/right.
+   Le immagini LPC hanno già il fondo trasparente, quindi non serve keying.
+   drawLpcFrame disegna un solo frame di una texture LPC (se caricata) e
+   ritorna false quando va usato il fallback procedurale. */
+const LPC_ROW = { up: 0, left: 1, down: 2, right: 3 };
+// Strati del player LPC, in ordine di disegno (tutti sullo stesso sheet walkcycle)
+const LPC_PLAYER_LAYERS = [
+  "lpcPlayerBody", "lpcPlayerFeet", "lpcPlayerLegs",
+  "lpcTorsoLeather", "lpcPlayerBelt", "lpcPlayerHair",
+];
+function drawLpcFrame(texKey, facing, frame, dx, dy, dw, dh) {
+  if (!TEX_OK[texKey] || !TEX[texKey] || !TEX[texKey].naturalWidth) return false;
+  const row = LPC_ROW[facing] !== undefined ? LPC_ROW[facing] : 2;
+  ctx.drawImage(TEX[texKey], frame * 64, row * 64, 64, 64, dx, dy, dw, dh);
+  return true;
 }
 
 /* ---------------- Texture procedurali (offscreen canvas, fallback) ---------------- */
@@ -1681,12 +1688,22 @@ function drawVillain(t) {
   const flip = player && player.x >= V.x ? -1 : 1; // guarda verso il giocatore
   let drawn = false;
   if (texReady(CROPS.villain)) {
+    // Scheletro LPC (slash/BODY_skeleton): frame idle della direzione verso
+    // il giocatore (in giù all'ingresso, da dove arriva il protagonista)
+    let vDir = "down";
+    if (player) {
+      const dx = player.x - V.x, dy = player.y - V.y;
+      if (Math.abs(dx) > Math.abs(dy)) vDir = dx > 0 ? "right" : "left";
+      else vDir = dy >= 0 ? "down" : "up";
+    }
     g.save();
-    g.translate(0, -6 + bob);
-    g.scale(flip, 1);
-    g.drawImage(TEX.sprites, CROPS.villain.sx, CROPS.villain.sy, CROPS.villain.sw, CROPS.villain.sh, -30, -26, 60, 52);
+    g.translate(0, bob * 0.5);
+    g.globalAlpha = 0.16; // alone malefico dietro lo scheletro
+    g.fillStyle = "#ef4444";
+    g.beginPath(); g.arc(0, -10, 27, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+    drawn = drawLpcFrame(CROPS.villain.tex, vDir, 0, -34, -50, 68, 68);
     g.restore();
-    drawn = true;
   }
   if (!drawn) {
     // fallback procedurale: corpo scuro, corna, occhi rossi, zanne
@@ -1751,21 +1768,29 @@ function drawSlime(s, t) {
   g.translate(p.x, p.y);
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.beginPath(); g.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2); g.fill();
-  const blob = keyedSprite(CROPS.slime); // texture blob blu, sfondo reso trasparente
-  if (blob) {
-    g.scale(1 / squash, squash);
-    g.drawImage(blob, -21, -20, 42, 38);
-    g.restore();
-    return;
-  }
-  // fallback procedurale: slime verde classico
   g.scale(1 / squash, squash);
-  const grad = g.createRadialGradient(-5, -10, 3, 0, 0, 20);
-  grad.addColorStop(0, "#6ee7b7"); grad.addColorStop(1, "#059669");
-  g.fillStyle = grad;
-  g.beginPath(); g.arc(0, 2, 16, Math.PI, 0);
-  g.lineTo(16, 12); g.lineTo(-16, 12);
-  g.closePath(); g.fill();
+  const blobPath = () => {
+    g.beginPath(); g.arc(0, 2, 16, Math.PI, 0);
+    g.lineTo(16, 12); g.lineTo(-16, 12);
+    g.closePath();
+  };
+  if (texReady(CROPS.slime)) {
+    // Nessuno slime in LPC: il torso scuro LPC, tinto di verde dentro la
+    // sagoma del blob, fa da texture del corpo (dettaglio=mottling viscido)
+    g.save();
+    blobPath(); g.clip();
+    g.drawImage(TEX[CROPS.slime.tex], CROPS.slime.sx, CROPS.slime.sy, CROPS.slime.sw, CROPS.slime.sh, -17, -15, 34, 29);
+    g.fillStyle = "rgba(16,185,129,0.55)";
+    g.fillRect(-17, -15, 34, 29);
+    g.restore();
+  } else {
+    // fallback procedurale: slime verde classico
+    const grad = g.createRadialGradient(-5, -10, 3, 0, 0, 20);
+    grad.addColorStop(0, "#6ee7b7"); grad.addColorStop(1, "#059669");
+    g.fillStyle = grad;
+    blobPath(); g.fill();
+  }
+  blobPath();
   g.strokeStyle = "#064e3b"; g.lineWidth = 1.5; g.stroke();
   g.fillStyle = "#022c22";
   g.beginPath(); g.arc(-6, 2, 2.6, 0, Math.PI * 2); g.fill();
@@ -2026,23 +2051,19 @@ function drawPlayer(t) {
   g.fillStyle = "rgba(0,0,0,0.35)";
   g.beginPath(); g.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); g.fill();
 
-  // Sprite Hyptosis della guerriera solo per left/right: lo specchio
-  // orizzontale dà la direzione sinistra a partire da quella destra della
-  // texture. Per up/down (e se la texture manca) si usa l'eroe procedurale,
-  // che mostra la schiena con zaino in su e il volto in giù: le 4 direzioni
-  // restano così tutte distinguibili anche con lo sprite caricato.
-  const useSprite = texReady(CROPS.player) &&
-    (player.facing === "left" || player.facing === "right");
+  // Personaggio LPC a strati (walkcycle/BODY_male.png come base, più capelli,
+  // armatura in pelle, pantaloni, scarpe e cintura dagli altri file LPC):
+  // lo sheet walkcycle ha già le 4 direzioni, quindi per ogni direzione si
+  // sceglie la riga giusta e, mentre si cammina, il frame giusto (9 frame per
+  // riga; da fermo frame 0 = posa idle). Se BODY_male non carica (onerror),
+  // si usa l'eroe procedurale qui sotto; gli strati extra mancanti sono
+  // semplicemente saltati da drawLpcFrame.
+  const useSprite = texReady(CROPS.player);
   if (useSprite) {
+    const frame = player.moving ? Math.floor(player.walkPhase * 2.2) % 9 : 0;
     g.save();
-    // L'origine è già il centro del giocatore (translate(player.x, player.y)
-    // qui sopra): si sale solo di bob, poi per "left" si specchia con
-    // scale(-1, 1) ATTORNO A QUEL CENTRO. La destinazione è centrata
-    // sull'origine (x = -larghezza/2), quindi lo specchio ribalta lo sprite
-    // sul posto e non lo sposta mai fuori posizione. Per "right" niente scale.
-    g.translate(0, -bob);
-    if (player.facing === "left") g.scale(-1, 1);
-    g.drawImage(TEX.sprites, CROPS.player.sx, CROPS.player.sy, CROPS.player.sw, CROPS.player.sh, -27, -36, 54, 62);
+    for (const key of LPC_PLAYER_LAYERS)
+      drawLpcFrame(key, player.facing, frame, -32, -46, 64, 64);
     g.restore();
   } else {
     g.save();
