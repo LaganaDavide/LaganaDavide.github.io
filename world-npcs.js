@@ -36,6 +36,14 @@ function earGeometry(w, h, d) {
   return geo;
 }
 
+// Deterministic scattered start along [from, to]: a golden-ratio
+// fractional hash of the NPC index spreads starts along the lane, and
+// stays stable across reloads (no random calls).
+function startZ(s, i) {
+  const frac = ((i + 1) * 0.6180339887498949) % 1;
+  return s.from + frac * (s.to - s.from);
+}
+
 // Human wireframe pedestrian. `i` is the overall NPC index, `humanIndex`
 // counts only humans (0, 1, 2, ...) so colour variety cycles fully.
 function createHuman(scene, s, i, humanIndex) {
@@ -110,7 +118,8 @@ function createHuman(scene, s, i, humanIndex) {
   // deterministic height/build variation, kept subtle
   group.scale.set(0.95 + (humanIndex % 3) * 0.05, 0.94 + (humanIndex % 5) * 0.04, 1);
 
-  group.position.set(s.x, 0, s.from);
+  group.position.set(s.x, 0, startZ(s, i));
+  group.rotation.y = Math.PI; // initial dir is +1, so face +z (front is -z)
   scene.add(group);
   return {
     ...s, kind: 'human', isCat: false, group, dir: 1,
@@ -243,7 +252,8 @@ function createCat(scene, s, i, catIndex) {
   const k = 0.92 + (catIndex % 4) * 0.05;
   group.scale.set(k, k, 0.96 + (catIndex % 3) * 0.03);
 
-  group.position.set(s.x, 0, s.from);
+  group.position.set(s.x, 0, startZ(s, i));
+  group.rotation.y = Math.PI; // initial dir is +1, so face +z (front is -z)
   scene.add(group);
   return {
     ...s, kind: 'cat', isCat: true, group, dir: 1, phase: i * 1.7, seed: i * 1.37,
@@ -253,43 +263,46 @@ function createCat(scene, s, i, catIndex) {
 }
 
 export function createNPCs(scene) {
+  // chase: true on ~1/4 of the specs (indices 0, 3, 8, 11, ... — one
+  // human and one cat in every eight) makes those NPCs walk toward the
+  // player instead of patrolling. x/from/to/speed are unchanged.
   const specs = [
-    { x: -3.5, from: -50, to: -16, speed: 1.7 },
+    { x: -3.5, from: -50, to: -16, speed: 1.7, chase: true },
     { x:  3.5, from: -30, to:   6, speed: 2.1 },
     { x: -3.5, from:   2, to:  36, speed: 1.5 },
-    { x:  3.5, from:  24, to:  54, speed: 1.9 },
+    { x:  3.5, from:  24, to:  54, speed: 1.9, chase: true },
     { x: -2.5, from: -44, to: -24, speed: 2.3 },
     { x:  2.5, from: -12, to:  20, speed: 1.6 },
     { x: -2.5, from:  10, to:  48, speed: 2.0 },
     { x:  2.5, from:  40, to:  58, speed: 1.4 },
-    { x: -4.5, from: -58, to: -38, speed: 1.8 },
+    { x: -4.5, from: -58, to: -38, speed: 1.8, chase: true },
     { x:  4.5, from: -48, to: -30, speed: 1.3 },
     { x: -4.5, from: -14, to:   8, speed: 2.2 },
-    { x:  4.5, from:   8, to:  30, speed: 1.6 },
+    { x:  4.5, from:   8, to:  30, speed: 1.6, chase: true },
     { x: -4.5, from:  20, to:  44, speed: 1.9 },
     { x:  4.5, from:  34, to:  56, speed: 2.0 },
     { x: -1.5, from: -56, to: -34, speed: 1.5 },
     { x:  1.5, from: -26, to:  -6, speed: 2.4 },
-    { x: -1.5, from: -20, to:   4, speed: 1.3 },
+    { x: -1.5, from: -20, to:   4, speed: 1.3, chase: true },
     { x:  1.5, from:  12, to:  34, speed: 1.8 },
     { x: -1.5, from:  28, to:  52, speed: 2.1 },
-    { x:  1.5, from:  46, to:  60, speed: 1.5 },
+    { x:  1.5, from:  46, to:  60, speed: 1.5, chase: true },
     { x: -5.0, from: -48, to: -30, speed: 2.0 },
     { x:  5.0, from: -58, to: -44, speed: 1.6 },
     { x: -5.0, from: -20, to:   2, speed: 1.4 },
     { x:  5.0, from: -10, to:  12, speed: 2.2 },
-    { x: -5.0, from:  10, to:  32, speed: 1.8 },
+    { x: -5.0, from:  10, to:  32, speed: 1.8, chase: true },
     { x:  5.0, from:  20, to:  42, speed: 1.5 },
     { x: -5.0, from:  38, to:  60, speed: 2.1 },
-    { x:  5.0, from:  46, to:  60, speed: 1.7 },
+    { x:  5.0, from:  46, to:  60, speed: 1.7, chase: true },
     { x: -1.5, from: -46, to: -26, speed: 1.9 },
     { x:  1.5, from: -40, to: -18, speed: 1.4 },
     { x: -1.5, from: -12, to:  10, speed: 2.3 },
     { x:  1.5, from:   2, to:  24, speed: 1.6 },
-    { x: -1.5, from:  16, to:  38, speed: 2.0 },
+    { x: -1.5, from:  16, to:  38, speed: 2.0, chase: true },
     { x:  1.5, from:  30, to:  50, speed: 1.3 },
     { x: -2.5, from: -58, to: -40, speed: 1.7 },
-    { x:  2.5, from: -48, to: -28, speed: 2.1 },
+    { x:  2.5, from: -48, to: -28, speed: 2.1, chase: true },
     { x: -2.5, from:  22, to:  42, speed: 1.5 },
     { x:  2.5, from:  48, to:  60, speed: 1.9 },
     { x: -3.5, from: -34, to: -10, speed: 2.2 },
@@ -343,13 +356,31 @@ function updateCat(n, dt) {
   n.head.rotation.y = Math.sin(n.phase * 0.25 + seed) * 0.08;
 }
 
-export function updateNPCs(npcs, dt) {
+export function updateNPCs(npcs, dt, playerPos) {
   for (const n of npcs) {
-    n.group.position.z += n.dir * n.speed * dt;
-    if (n.group.position.z > n.to) { n.group.position.z = n.to; n.dir = -1; }
-    if (n.group.position.z < n.from) { n.group.position.z = n.from; n.dir = 1; }
-    // front of the model is -z, so face the walking direction
-    n.group.rotation.y = n.dir > 0 ? Math.PI : 0;
+    if (n.chase && playerPos) {
+      // walk toward the player and face them (front is -z, so the yaw
+      // for a direction (dx, dz) is atan2(-dx, -dz)); once within 1.5
+      // tiles, stop here — still visible next to the player — until
+      // the player moves away again.
+      const dx = playerPos.x - n.group.position.x;
+      const dz = playerPos.z - n.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist >= 1.5) {
+        n.group.position.x += (dx / dist) * n.speed * dt;
+        n.group.position.z += (dz / dist) * n.speed * dt;
+      }
+      if (dist > 0) {
+        const yaw = Math.atan2(-dx, -dz);
+        n.group.rotation.y = yaw === -Math.PI ? Math.PI : yaw; // canonical +pi for +z (atan2(-0, -x) is -pi)
+      }
+    } else {
+      n.group.position.z += n.dir * n.speed * dt;
+      if (n.group.position.z > n.to) { n.group.position.z = n.to; n.dir = -1; }
+      if (n.group.position.z < n.from) { n.group.position.z = n.from; n.dir = 1; }
+      // front of the model is -z, so face the walking direction
+      n.group.rotation.y = n.dir > 0 ? Math.PI : 0;
+    }
     const isCat = n.kind === 'cat' || (!n.kind && Boolean(n.tailBase && n.legFL));
     if (isCat) updateCat(n, dt);
     else updateHuman(n, dt);
