@@ -487,7 +487,7 @@
           <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
         </p>
         <p class="keys-hint hint-touch">
-          Usa il D-pad a sinistra per muoverti e il tasto <strong>E</strong> a destra per la leva.<br>
+          Usa il tasto <strong>E</strong> a sinistra per la leva e il D-pad a destra per muoverti.<br>
           Attenzione agli slime! ⏸ in alto a destra mette in pausa.
         </p>
         <div class="actions">
@@ -556,8 +556,11 @@
       </div>
     </div>
 
-    <!-- Controlli touch: D-pad in basso a sinistra, tasto azione in basso a destra -->
+    <!-- Controlli touch: tasto azione a sinistra, D-pad in basso a destra -->
     <div class="touch-controls" id="touchControls">
+      <button type="button" class="touch-btn" id="touchInteract" aria-label="Interagisci (leva)">
+        <span class="key">E</span><span>Leva</span>
+      </button>
       <div class="dpad" aria-label="D-pad di movimento">
         <button type="button" class="touch-btn up" data-key="ArrowUp" aria-label="Su">↑</button>
         <button type="button" class="touch-btn left" data-key="ArrowLeft" aria-label="Sinistra">←</button>
@@ -565,9 +568,6 @@
         <button type="button" class="touch-btn right" data-key="ArrowRight" aria-label="Destra">→</button>
         <button type="button" class="touch-btn down" data-key="ArrowDown" aria-label="Giù">↓</button>
       </div>
-      <button type="button" class="touch-btn" id="touchInteract" aria-label="Interagisci (leva)">
-        <span class="key">E</span><span>Leva</span>
-      </button>
     </div>
   </div>
 
