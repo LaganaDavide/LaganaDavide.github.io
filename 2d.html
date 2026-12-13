@@ -1373,6 +1373,8 @@ function movePlayer(dt) {
   if (keys["KeyS"] || keys["ArrowDown"]) iy += 1;
 
   player.moving = ix !== 0 || iy !== 0;
+  // Da fermo player.facing NON viene toccato: il personaggio mantiene
+  // l'orientamento dell'ultimo movimento anche in idle.
   if (!player.moving) return;
 
   // Direzione guardata: asse dominante dell'ultimo movimento (4 direzioni)
@@ -1781,9 +1783,20 @@ function drawSword(t) {
   const attacking = player.attackTimer > 0;
   const p = attacking ? 1 - player.attackTimer / ATTACK_DUR : 0;
   const base = FACE_ANGLE[player.facing] || 0;
-  // mano: lato destro per down/right/up, lato sinistro per left
-  const handX = player.facing === "left" ? -13 : 13;
-  const handY = player.facing === "up" ? -2 : 4;
+  // Mano della spada per ciascuna direzione guardata: lato destro dello
+  // schermo per right/down/up, lato sinistro per left. La lama è disegnata
+  // lungo +x e poi ruotata con FACE_ANGLE[player.facing], quindi punta
+  // visibilmente a destra (right), in basso (down), a sinistra (left) e
+  // in alto (up) — in attacco come a riposo.
+  const HAND_OF = {
+    right: { x: 14, y: 4 },
+    left:  { x: -14, y: 4 },
+    down:  { x: 13, y: 6 },
+    up:    { x: 13, y: -2 },
+  };
+  const hand = HAND_OF[player.facing] || HAND_OF.right;
+  const handX = hand.x;
+  const handY = hand.y;
   g.save();
   g.translate(player.x + handX, player.y + handY - (player.moving ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 2) * 1.2));
   if (attacking) {
@@ -1812,32 +1825,65 @@ function drawSword(t) {
   g.restore();
 }
 
-/* Eroe procedurale in 4 direzioni (fallback completo, e soluzione "di spalle"
-   per la direzione su quando la texture della guerriera è disponibile) */
+/* Eroe procedurale in 4 direzioni BEN DISTINGUIBILI, corpo compreso:
+   - left/right: PROFILO. Il corpo è disegnato canonico verso destra e per
+     "left" l'intera silhouette viene specchiata con scale(-1, 1) attorno
+     al centro del giocatore: torace spostato/sporgente in avanti, braccio
+     della spada in avanti, piede davanti e piede dietro lungo l'asse del
+     moto, naso/occhio in avanti e coda di capelli che ricade all'indietro.
+     Sinistra e destra sono quindi due immagini speculari, non lo stesso
+     corpo frontale con la sola testa girata.
+   - up: DI SPALLE (lontano da chi guarda). Nuca tutta coperta dai capelli,
+     zaino con bretelle a X sul dorso, scarpe strette con le punte in su.
+   - down: DI FRONTE (verso chi guarda). Volto con due occhi e bocca,
+     fibbia della cintura al centro, punte delle scarpe in giù.
+   L'orientamento è solo letto da player.facing: questa funzione (come
+   drawPlayer/drawSword) non lo modifica mai, così da fermo il personaggio
+   resta girato nell'ultima direzione di moto. */
 function drawHeroProcedural(g, t, bob, step) {
   const f = player.facing;
-  // piedi alternati mentre cammina
-  g.fillStyle = "#334155";
-  g.beginPath(); g.ellipse(-6 + step * 0.4, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.ellipse(6 - step * 0.4, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
-  // corpo / tunica
-  const bodyGrad = g.createLinearGradient(0, -6, 0, 14);
-  bodyGrad.addColorStop(0, "#38bdf8"); bodyGrad.addColorStop(1, "#0284c7");
-  g.fillStyle = bodyGrad;
-  g.strokeStyle = "#0c4a6e"; g.lineWidth = 1.5;
-  roundRectPath(g, -11, -4, 22, 18, 7); g.fill(); g.stroke();
-  g.fillStyle = "#fbbf24";
-  g.fillRect(-11, 8, 22, 3.5);
-  if (f === "up") {
-    // zaino sul dorso (vista di spalle)
-    g.fillStyle = "#92400e";
-    roundRectPath(g, -8, -2, 16, 13, 5); g.fill();
-    g.fillStyle = "#b45309";
-    g.fillRect(-8, 3, 16, 3);
-  }
-  // scudo sul lato opposto alla spada
+  const isSide = f === "left" || f === "right";
+  const isUp = f === "up";
   g.save();
-  g.translate(f === "left" ? 13 : -13, 4);
+  // Specchiatura dell'intero corpo per "left": l'origine è già il centro
+  // del giocatore (translate in drawPlayer), quindi scale(-1, 1) ribalta
+  // la silhouette verso sinistra senza spostarla dal suo centro.
+  // Per "right" nessuna trasformazione: il disegno canonico va a destra.
+  if (f === "left") g.scale(-1, 1);
+
+  // ---- Piedi (direzione delle punte = direzione guardata) ----
+  g.fillStyle = "#334155";
+  if (isSide) {
+    // nel disegno canonico "a destra": un piede avanti (+x) e uno indietro
+    // (-x), che si alternano con step mentre cammina; per "left" lo
+    // specchio sopra li porta rispettivamente a sinistra e a destra.
+    const frontX = 9 + step * 0.5;
+    const backX = -8 - step * 0.5;
+    g.beginPath(); g.ellipse(frontX, 13, 6, 3.5, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(backX, 13, 5.5, 3.5, 0, 0, Math.PI * 2); g.fill();
+    // punta della scarpa anteriore rivolta in avanti (+x canonico)
+    g.beginPath();
+    g.moveTo(frontX + 3, 10.5); g.lineTo(frontX + 10, 13); g.lineTo(frontX + 3, 15.5);
+    g.closePath(); g.fill();
+  } else if (isUp) {
+    // di spalle: scarpe strette e allungate in verticale, punte in su
+    g.beginPath(); g.ellipse(-6, 13, 4, 6, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(6, 13, 4, 6, 0, 0, Math.PI * 2); g.fill();
+  } else { // down: di fronte
+    g.beginPath(); g.ellipse(-7, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(7, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
+    // punte rivolte in giù, verso chi guarda
+    g.beginPath();
+    g.moveTo(-10, 15); g.lineTo(-7, 19); g.lineTo(-4, 15);
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(4, 15); g.lineTo(7, 19); g.lineTo(10, 15);
+    g.closePath(); g.fill();
+  }
+
+  // ---- Scudo, sul lato opposto alla spada (dietro il corpo in profilo) ----
+  g.save();
+  g.translate(-13, 4); // canonico: per "left" lo specchio lo porta a +13, cioè dietro
   g.fillStyle = COLORS.indigo;
   g.strokeStyle = "#312e81"; g.lineWidth = 1.5;
   g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -1845,35 +1891,127 @@ function drawHeroProcedural(g, t, bob, step) {
   g.beginPath(); g.arc(0, 0, 2.5, 0, Math.PI * 2); g.fill();
   g.restore();
 
-  // testa: volto (giù), profilo (sinistra/destra), nuca con capelli (su)
-  g.fillStyle = "#f1c27d";
-  g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
-  g.beginPath(); g.arc(0, -13, 10, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = "#1e293b";
-  if (f === "up") {
-    g.beginPath(); g.arc(0, -13, 10.5, 0, Math.PI * 2); g.fill(); // capelli su tutta la nuca
-    g.fillStyle = "#334155";
-    g.fillRect(-3, -20, 6, 12);
-  } else if (f === "left" || f === "right") {
-    const dir = f === "right" ? 1 : -1;
-    g.beginPath(); g.arc(-dir * 2, -14, 10, Math.PI * 0.55, Math.PI * 1.55); g.fill();
-    g.fillRect(dir > 0 ? -12 : 2, -15, 10, 11);
-    // occhio unico in avanti + nasino di profilo
-    g.fillStyle = "#0f172a";
-    g.beginPath(); g.arc(dir * 5, -12, 1.7, 0, Math.PI * 2); g.fill();
+  // ---- Corpo / tunica ----
+  const bodyGrad = g.createLinearGradient(0, -6, 0, 14);
+  bodyGrad.addColorStop(0, "#38bdf8"); bodyGrad.addColorStop(1, "#0284c7");
+  g.fillStyle = bodyGrad;
+  g.strokeStyle = "#0c4a6e"; g.lineWidth = 1.5;
+  if (isSide) {
+    // profilo: tronco più stretto e spostato in avanti, petto che sporge
+    roundRectPath(g, -7, -4, 19, 18, 7); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(11, 1, 5, 8, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  } else {
+    // frontale/di spalle: tronco simmetrico
+    roundRectPath(g, -11, -4, 22, 18, 7); g.fill(); g.stroke();
+  }
+
+  // ---- Cintura ----
+  if (isSide) {
+    // inclinata in avanti (canonica verso destra; specchiata per "left")
+    g.save();
+    g.translate(2, 10);
+    g.rotate(0.22);
+    g.fillStyle = "#fbbf24";
+    g.fillRect(-10, -2, 20, 4);
+    g.restore();
+  } else if (isUp) {
+    // di spalle: lo zaino copre il centro, restano le estremità della cintura
+    g.fillStyle = "#fbbf24";
+    g.fillRect(-11, 9, 4, 4);
+    g.fillRect(7, 9, 4, 4);
+  } else { // down: cintura frontale con fibbia centrale
+    g.fillStyle = "#fbbf24";
+    g.fillRect(-11, 8, 22, 3.5);
+    g.fillStyle = "#fde68a";
+    g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
+    g.fillRect(-3, 7.5, 6, 5); g.strokeRect(-3, 7.5, 6, 5);
+  }
+
+  // ---- Zaino e bretelle (solo di spalle, "up") ----
+  if (isUp) {
+    g.strokeStyle = "#78350f"; g.lineWidth = 3; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-9, -3); g.lineTo(9, 10); g.stroke();
+    g.beginPath(); g.moveTo(9, -3); g.lineTo(-9, 10); g.stroke();
+    g.fillStyle = "#92400e";
+    g.strokeStyle = "#451a03"; g.lineWidth = 1.5;
+    roundRectPath(g, -8, -2, 16, 13, 5); g.fill(); g.stroke();
+    g.fillStyle = "#b45309";
+    g.fillRect(-8, -2, 16, 5); // risvolto superiore dello zaino
+    g.fillRect(-1.5, 3, 3, 8); // cinghia verticale centrale
+  }
+
+  // ---- Braccia ----
+  g.lineCap = "round";
+  if (isSide) {
+    // braccio della spada teso in avanti (canonico +x; specchiato per "left")
+    g.strokeStyle = "#0284c7"; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(5, -3); g.lineTo(10, 1); g.stroke();
+    g.strokeStyle = "#f1c27d"; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(9, 0); g.lineTo(15, 6); g.stroke();
+  } else {
+    // bracci lungo i fianchi: scudo a sinistra, spada a destra (schermo)
+    g.strokeStyle = "#0284c7"; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(-11, -1); g.lineTo(-14, 7); g.stroke();
+    g.beginPath(); g.moveTo(11, -1); g.lineTo(14, 6); g.stroke();
+    g.strokeStyle = "#f1c27d"; g.lineWidth = 4.5;
+    g.beginPath(); g.moveTo(-14, 7); g.lineTo(-15, 10); g.stroke();
+    g.beginPath(); g.moveTo(14, 6); g.lineTo(15, 9); g.stroke();
+  }
+
+  // ---- Testa: profilo (left/right), nuca (up), volto (down) ----
+  if (isSide) {
+    // coda di capelli che ricade ALL'INDIETRO: è il segno più evidente del
+    // profilo (canonica dietro a sinistra; per "left" specchiata a destra)
+    g.strokeStyle = "#1e293b"; g.lineWidth = 7; g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(-8, -18);
+    g.quadraticCurveTo(-19, -14, -17, -2);
+    g.stroke();
+    // capelli sulla parte posteriore/superiore della testa
+    g.fillStyle = "#1e293b";
+    g.beginPath(); g.arc(-2, -15, 10.5, 0, Math.PI * 2); g.fill();
+    // faccia spostata in avanti (+x canonico)
     g.fillStyle = "#f1c27d";
-    g.beginPath(); g.moveTo(dir * 9, -12); g.lineTo(dir * 12.5, -9.5); g.lineTo(dir * 9, -8); g.closePath(); g.fill();
-  } else { // down: faccia frontale
-    const lookX = clamp(player.dirX, -1, 1) * 2.2;
-    const lookY = clamp(player.dirY, -1, 1) * 1.6;
+    g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(4, -12, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+    // naso di profilo rivolto in avanti
+    g.beginPath();
+    g.moveTo(11, -13); g.lineTo(16, -9.5); g.lineTo(11, -7);
+    g.closePath(); g.fill();
+    // occhio unico, in avanti
+    g.fillStyle = "#0f172a";
+    g.beginPath(); g.arc(8, -13, 1.7, 0, Math.PI * 2); g.fill();
+    // fascia dorata tra capelli e volto
+    g.strokeStyle = "#fbbf24"; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(-6, -20); g.lineTo(7, -17); g.stroke();
+  } else if (isUp) {
+    // di spalle: tutta la testa è coperta dai capelli, nessun tratto del volto
+    g.fillStyle = "#1e293b";
+    g.strokeStyle = "#0f172a"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, -13, 10.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#334155";
+    g.fillRect(-3, -20, 6, 12); // ciocca centrale sulla nuca
+    g.fillStyle = "#fbbf24"; // fermaglio in cima alla nuca
+    g.beginPath(); g.arc(0, -22, 2.6, 0, Math.PI * 2); g.fill();
+  } else { // down: faccia frontale, rivolta verso chi guarda
+    g.fillStyle = "#f1c27d";
+    g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, -13, 10, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#1e293b";
     g.beginPath(); g.arc(0, -15, 10, Math.PI, Math.PI * 2); g.fill();
     g.fillRect(-10, -15, 20, 4);
+    const lookX = clamp(player.dirX, -1, 1) * 2.2;
+    const lookY = clamp(player.dirY, -1, 1) * 1.6;
     g.fillStyle = "#0f172a";
     g.beginPath(); g.arc(-3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(244,114,182,0.55)"; // guance
+    g.beginPath(); g.ellipse(-6, -8.5, 2.4, 1.6, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(6, -8.5, 2.4, 1.6, 0, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
     g.beginPath(); g.arc(lookX, -8 + lookY, 3.2, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
   }
+  g.restore();
 }
 
 function drawPlayer(t) {
@@ -1888,12 +2026,20 @@ function drawPlayer(t) {
   g.fillStyle = "rgba(0,0,0,0.35)";
   g.beginPath(); g.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); g.fill();
 
-  // Sprite Hyptosis della guerriera (speculare a sinistra; speculare = 4ª direzione
-  // distinta "di spalle" disegnata in procedurale). Se manca la texture: eroe
-  // procedurale completo in 4 direzioni.
-  const useSprite = texReady(CROPS.player) && player.facing !== "up";
+  // Sprite Hyptosis della guerriera solo per left/right: lo specchio
+  // orizzontale dà la direzione sinistra a partire da quella destra della
+  // texture. Per up/down (e se la texture manca) si usa l'eroe procedurale,
+  // che mostra la schiena con zaino in su e il volto in giù: le 4 direzioni
+  // restano così tutte distinguibili anche con lo sprite caricato.
+  const useSprite = texReady(CROPS.player) &&
+    (player.facing === "left" || player.facing === "right");
   if (useSprite) {
     g.save();
+    // L'origine è già il centro del giocatore (translate(player.x, player.y)
+    // qui sopra): si sale solo di bob, poi per "left" si specchia con
+    // scale(-1, 1) ATTORNO A QUEL CENTRO. La destinazione è centrata
+    // sull'origine (x = -larghezza/2), quindi lo specchio ribalta lo sprite
+    // sul posto e non lo sposta mai fuori posizione. Per "right" niente scale.
     g.translate(0, -bob);
     if (player.facing === "left") g.scale(-1, 1);
     g.drawImage(TEX.sprites, CROPS.player.sx, CROPS.player.sy, CROPS.player.sw, CROPS.player.sh, -27, -36, 54, 62);
