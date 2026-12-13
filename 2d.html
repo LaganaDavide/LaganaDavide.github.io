@@ -128,12 +128,15 @@
       transition: color 0.3s ease, border-color 0.3s ease;
     }
     .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex: none; }
-    .chip.has-blue  { color: #bae6fd; border-color: var(--sky); }
-    .chip.has-blue  .dot { background: var(--sky); box-shadow: 0 0 6px var(--sky); }
-    .chip.has-red   { color: #fecaca; border-color: #f87171; }
-    .chip.has-red   .dot { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
-    .chip.has-lever { color: #c7d2fe; border-color: var(--indigo); }
-    .chip.has-lever .dot { background: var(--indigo); box-shadow: 0 0 6px var(--indigo); }
+    /* Chip dei 4 tesori: si accendono quando il tesoro è raccolto */
+    .chip.t-about.got   { color: #bae6fd; border-color: var(--sky); }
+    .chip.t-about.got .dot { background: var(--sky); box-shadow: 0 0 6px var(--sky); }
+    .chip.t-profile.got { color: #c7d2fe; border-color: var(--indigo); }
+    .chip.t-profile.got .dot { background: var(--indigo); box-shadow: 0 0 6px var(--indigo); }
+    .chip.t-config.got  { color: #fde68a; border-color: #fbbf24; }
+    .chip.t-config.got .dot { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+    .chip.t-contact.got { color: #a7f3d0; border-color: #34d399; }
+    .chip.t-contact.got .dot { background: #34d399; box-shadow: 0 0 6px #34d399; }
     .chip.stat { color: #cbd5e1; }
 
     .hud-btn {
@@ -179,7 +182,7 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ---------- Controlli touch: D-pad a sinistra, azione a destra ---------- */
+    /* ---------- Controlli touch: azioni a sinistra, D-pad a destra ---------- */
     .touch-controls {
       position: absolute;
       left: 0;
@@ -199,6 +202,14 @@
     .touch-controls.playing { opacity: 1; visibility: visible; }
     @media (pointer: coarse) { .touch-controls { display: flex; } }
     body.touch .touch-controls { display: flex; }   /* fallback per browser ibridi */
+
+    /* Colonna azioni a sinistra: spada (sopra) + E/leva (sotto) */
+    .touch-left {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
 
     .dpad {
       display: grid;
@@ -242,8 +253,8 @@
       border-color: var(--sky);
     }
 
-    /* Tasto azione (E / leva) a destra, rotondo */
-    #touchInteract {
+    /* Pulsanti azione rotondi (E / leva e spada), a sinistra */
+    #touchInteract, #touchAttack {
       width: 72px; height: 72px;
       border-radius: 50%;
       display: flex;
@@ -254,6 +265,7 @@
       font-size: 11px;
     }
     #touchInteract .key { font-size: 22px; }
+    #touchAttack .key { font-size: 22px; }
     /* Evidenziazione quando si è vicino alla leva */
     #touchInteract.ready {
       border-color: var(--sky);
@@ -265,8 +277,8 @@
     @media (max-height: 520px) {
       .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
       .touch-btn { width: 44px; height: 44px; font-size: 17px; }
-      #touchInteract { width: 62px; height: 62px; }
-      #touchInteract .key { font-size: 19px; }
+      #touchInteract, #touchAttack { width: 62px; height: 62px; }
+      #touchInteract .key, #touchAttack .key { font-size: 19px; }
       .touch-controls { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
     }
 
@@ -333,10 +345,10 @@
       background: #1e293b;
       border: 1px solid var(--line);
     }
-    .panel .chain .c-blue  { color: #7dd3fc; border-color: var(--sky); }
-    .panel .chain .c-lever { color: #a5b4fc; border-color: var(--indigo); }
-    .panel .chain .c-red   { color: #fca5a5; border-color: #ef4444; }
-    .panel .chain .c-gold  { color: #fcd34d; border-color: #f59e0b; }
+    .panel .chain .c-about   { color: #7dd3fc; border-color: var(--sky); }
+    .panel .chain .c-profile { color: #a5b4fc; border-color: var(--indigo); }
+    .panel .chain .c-config  { color: #fcd34d; border-color: #f59e0b; }
+    .panel .chain .c-contact { color: #6ee7b7; border-color: #34d399; }
 
     .btn {
       display: inline-flex;
@@ -443,20 +455,21 @@
 <body>
 
   <div class="stage-wrap" id="stageWrap">
-    <canvas id="game" aria-label="Gioco 2D top-down: esplora il labirinto, raccogli le chiavi colorate, attiva la leva e raggiungi il trofeo"></canvas>
+    <canvas id="game" aria-label="Gioco 2D top-down stile Zelda: esplora il labirinto al buio, raccogli i 4 tesori (about, profile, config, contact) e sconfiggi gli slime con la spada"></canvas>
 
     <!-- HUD superiore sinistro: home discreta + obiettivo compatto -->
     <div class="hud hud-left">
       <a href="index.html" class="home-link" aria-label="Torna alla home">← Home</a>
-      <div id="objectiveText" aria-live="polite"><span class="obj-label">Obiettivo:</span> Trova la Chiave Blu</div>
+      <div id="objectiveText" aria-live="polite"><span class="obj-label">Obiettivo:</span> Raccogli tutti e 4 i tesori (about, profile, config, contact)</div>
     </div>
 
-    <!-- HUD superiore destro: stato enigmi, gemme, timer e pulsanti audio/pausa/fullscreen -->
+    <!-- HUD superiore destro: 4 tesori, gemme, timer e pulsanti audio/pausa/fullscreen -->
     <div class="hud hud-right">
-      <div class="chip-row" aria-label="Stato degli enigmi">
-        <span class="chip" id="chipBlue" aria-label="Chiave Blu"><span class="dot"></span>Blu</span>
-        <span class="chip" id="chipLever" aria-label="Leva"><span class="dot"></span>Leva</span>
-        <span class="chip" id="chipRed" aria-label="Chiave Rossa"><span class="dot"></span>Rossa</span>
+      <div class="chip-row" aria-label="Tesori raccolti">
+        <span class="chip treasure t-about" id="chipAbout" aria-label="Tesoro about">📜<span class="dot"></span>about</span>
+        <span class="chip treasure t-profile" id="chipProfile" aria-label="Tesoro profile">👤<span class="dot"></span>profile</span>
+        <span class="chip treasure t-config" id="chipConfig" aria-label="Tesoro config">⚙️<span class="dot"></span>config</span>
+        <span class="chip treasure t-contact" id="chipContact" aria-label="Tesoro contact">✉️<span class="dot"></span>contact</span>
         <span class="chip stat" aria-label="Gemme raccolte">💎 <span id="gemCount">0</span></span>
         <span class="chip stat" aria-label="Tempo">⏱ <span id="timeVal">0:00</span></span>
       </div>
@@ -475,19 +488,19 @@
       <div class="panel">
         <p class="eyebrow">Davide Laganà · Versione 2D</p>
         <h2>Il Labirinto</h2>
-        <p>Esplora il labirinto, risolvi i tre enigmi in sequenza e raggiungi il trofeo finale.</p>
+        <p>Entri dal sud, al buio: esplora con la luce intorno a te, apri le porte con chiavi, leva e spada e raccogli i 4 tesori.</p>
         <div class="chain">
-          <span class="c-blue">🔑 Chiave Blu → Porta Blu</span>
-          <span class="c-lever">🕹 Leva → Cancello</span>
-          <span class="c-red">🔑 Chiave Rossa → Porta Rossa</span>
-          <span class="c-gold">🏆 Trofeo</span>
+          <span class="c-about">📜 about</span>
+          <span class="c-profile">👤 profile</span>
+          <span class="c-config">⚙️ config</span>
+          <span class="c-contact">✉️ contact</span>
         </div>
         <p class="keys-hint hint-keyboard">
-          Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>E</kbd> attiva la leva<br>
+          Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>Spazio</kbd>/<kbd>Z</kbd> spada · <kbd>E</kbd> leva<br>
           <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
         </p>
         <p class="keys-hint hint-touch">
-          Usa il tasto <strong>E</strong> a sinistra per la leva e il D-pad a destra per muoverti.<br>
+          D-pad a destra per muoverti, ⚔ spada ed E leva a sinistra.<br>
           Attenzione agli slime! ⏸ in alto a destra mette in pausa.
         </p>
         <div class="actions">
@@ -513,8 +526,8 @@
     <div class="overlay hidden" id="victoryOverlay">
       <div class="panel">
         <span class="trophy-emoji">🏆</span>
-        <h2>Trofeo conquistato!</h2>
-        <p>Hai risolto tutti gli enigmi del labirinto. Ecco chi sei:</p>
+        <h2>Tutti i tesori raccolti!</h2>
+        <p>Hai raccolto about, profile, config e contact: hai completato il labirinto. Ecco chi sei:</p>
 
         <div class="profile-grid">
           <div class="cell wide">
@@ -543,7 +556,7 @@
           </div>
         </div>
 
-        <p class="win-stats">Tempo: <strong id="finalTime">0:00</strong> · Gemme raccolte: <strong id="finalGems">0</strong></p>
+        <p class="win-stats">Tempo: <strong id="finalTime">0:00</strong> · Gemme raccolte: <strong id="finalGems">0</strong> · Tesori: <strong id="finalTreasures">4/4</strong></p>
 
         <div class="actions">
           <a class="btn" href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
@@ -556,11 +569,16 @@
       </div>
     </div>
 
-    <!-- Controlli touch: tasto azione a sinistra, D-pad in basso a destra -->
+    <!-- Controlli touch: spada + azione a sinistra, D-pad in basso a destra -->
     <div class="touch-controls" id="touchControls">
-      <button type="button" class="touch-btn" id="touchInteract" aria-label="Interagisci (leva)">
-        <span class="key">E</span><span>Leva</span>
-      </button>
+      <div class="touch-left">
+        <button type="button" class="touch-btn" id="touchAttack" aria-label="Attacca con la spada (Spazio)">
+          <span class="key">⚔</span><span>Spada</span>
+        </button>
+        <button type="button" class="touch-btn" id="touchInteract" aria-label="Interagisci (leva)">
+          <span class="key">E</span><span>Leva</span>
+        </button>
+      </div>
       <div class="dpad" aria-label="D-pad di movimento">
         <button type="button" class="touch-btn up" data-key="ArrowUp" aria-label="Su">↑</button>
         <button type="button" class="touch-btn left" data-key="ArrowLeft" aria-label="Sinistra">←</button>
@@ -577,12 +595,21 @@
    IL LABIRINTO DI DAVIDE — gioco 2D top-down in stile Zelda (singolo file)
    - Canvas a schermo intero: dimensioni = finestra (innerWidth/innerHeight),
      con supporto DPR; la camera segue il giocatore sulla mappa 30x20 tile
-   - Mappa a griglia costruita con stanze e corridoi (carveRect)
-   - Catena di enigmi: Chiave Blu -> Porta Blu -> Leva -> Cancello ->
-     Chiave Rossa -> Porta Rossa -> Trofeo (la vittoria mostra il profilo)
-   - Texture interamente procedurali generate con Canvas API (offscreen)
+   - Texture Hyptosis caricate da asset2d/ con new Image() (con fallback
+     procedurale Canvas API per ogni elemento se un'immagine non carica)
+   - Fog of war: solo un raggio intorno al giocatore è visibile, le tile
+     già visitate restano sotto un velo scuro, quelle mai viste sono nere
+   - Personaggio con 4 direzioni (su/giù/sinistra/destra) e attacco spada
+     (Spazio/Z su desktop, pulsante touch dedicato su mobile) che sconfigge
+     gli slime e apre le porte chiuse anche senza chiave
+   - Entrata dal bordo sud al centro della mappa: un personaggio malvagio
+     accoglie il giocatore e spiega l'obiettivo
+   - 4 tesori da raccogliere (about, profile, config, contact): la vittoria
+     mostra il profilo di Davide Laganà
+   - Catena di accesso: Chiave Blu -> Porta Blu -> Leva -> Cancello ->
+     Chiave Rossa -> Porta Rossa (le porte si aprono anche con la spada)
    - Audio sintetizzato via WebAudio (nessun file esterno)
-   - Controlli: WASD/frecce + E su desktop, D-pad touch su mobile
+   - Controlli: WASD/frecce + E + Spazio/Z su desktop, touch su mobile
    ===================================================================== */
 
 /* ---------------- Costanti ---------------- */
@@ -591,8 +618,12 @@ const MAP_W = 30, MAP_H = 20;
 const PLAYER_SPEED = 215;     // pixel/secondo
 const PLAYER_HW = 13;         // semi-larghezza hitbox giocatore
 const PLAYER_HH = 11;         // semi-altezza hitbox giocatore
+const FOG_RADIUS = 4.5;       // raggio visibile intorno al giocatore, in tile
+const FOG_VISITED_ALPHA = 0.55; // velo scuro sulle tile già visitate
+const ATTACK_DUR = 0.28;      // durata dell'animazione del fendente (secondi)
+const ATTACK_CD = 0.38;       // tempo minimo tra due attacchi (secondi)
 
-/* Dimensioni di vista: seguono la finestra del dispositivo (niente 960x640 fissi) */
+/* Dimensioni di vista: seguono la finestra del dispositivo (niente dimensioni fisse) */
 let viewW = window.innerWidth || 1;
 let viewH = window.innerHeight || 1;
 let dpr = 1;
@@ -604,14 +635,25 @@ const COLORS = {
   gold: "#fbbf24",
 };
 
+/* I 4 tesori: etichetta, emoji/contrassegno e colore per icona, chip HUD e alone */
+const TREASURE_IDS = ["about", "profile", "config", "contact"];
+const TREASURE_META = {
+  about:   { emoji: "📜", color: "#38bdf8" },
+  profile: { emoji: "👤", color: "#818cf8" },
+  config:  { emoji: "⚙️", color: "#fbbf24" },
+  contact: { emoji: "✉️", color: "#34d399" },
+};
+const VILLAIN_MSG = "Per avere tutte le informazioni su Davide Laganà dovrai risolvere gli indovinelli del labirinto. Raccogli i 4 tesori: about, profile, config, contact.";
+
 /* ---------------- Elementi DOM ---------------- */
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const el = {
   objective: document.getElementById("objectiveText"),
-  chipBlue: document.getElementById("chipBlue"),
-  chipRed: document.getElementById("chipRed"),
-  chipLever: document.getElementById("chipLever"),
+  chipAbout: document.getElementById("chipAbout"),
+  chipProfile: document.getElementById("chipProfile"),
+  chipConfig: document.getElementById("chipConfig"),
+  chipContact: document.getElementById("chipContact"),
   gemCount: document.getElementById("gemCount"),
   timeVal: document.getElementById("timeVal"),
   toast: document.getElementById("toast"),
@@ -620,11 +662,13 @@ const el = {
   victoryOverlay: document.getElementById("victoryOverlay"),
   finalTime: document.getElementById("finalTime"),
   finalGems: document.getElementById("finalGems"),
+  finalTreasures: document.getElementById("finalTreasures"),
   soundBtn: document.getElementById("soundBtn"),
   pauseBtn: document.getElementById("pauseBtn"),
   fullscreenBtn: document.getElementById("fullscreenBtn"),
   touchControls: document.getElementById("touchControls"),
   touchInteract: document.getElementById("touchInteract"),
+  touchAttack: document.getElementById("touchAttack"),
 };
 
 /* Rilevamento touch: mostra i controlli anche dove (pointer:coarse) non scatta */
@@ -692,7 +736,99 @@ function fmtTime(sec) {
 }
 function tileCenter(tx, ty) { return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE }; }
 
-/* ---------------- Texture procedurali (offscreen canvas) ---------------- */
+/* ---------------- Texture Hyptosis (asset2d/) ----------------
+   Tutte e 6 le immagini sono caricate con new Image() da percorsi relativi.
+   Se unanon carica (onerror), per quell'elemento si continua a usare il
+   disegno procedurale Canvas API: il gioco non si rompe mai.
+   Nota sul batch 2: il file su disco si chiama
+   "hyptosis_til-art-batch-2.png" (senza la seconda "e" in "tile"); si prova
+   prima il nome atteso e, in onerror, si ripiega sul nome reale del file. */
+const TEX_FILES = [
+  { key: "batch1", src: "asset2d/hyptosis_tile-art-batch-1.png" },
+  { key: "batch2", src: "asset2d/hyptosis_tile-art-batch-2.png", alt: "asset2d/hyptosis_til-art-batch-2.png" },
+  { key: "batch3", src: "asset2d/hyptosis_tile-art-batch-3.png" },
+  { key: "batch4", src: "asset2d/hyptosis_tile-art-batch-4.png" },
+  { key: "batch5", src: "asset2d/hyptosis_tile-art-batch-5.png" },
+  { key: "sprites", src: "asset2d/hyptosis_sprites-and-tiles-for-you.png" },
+];
+const TEX = {};        // key -> HTMLImageElement (o null se non caricata)
+const TEX_OK = {};     // key -> true quando l'immagine è pronta da disegnare
+function loadTextures() {
+  for (const f of TEX_FILES) {
+    const img = new Image();
+    TEX[f.key] = img;
+    TEX_OK[f.key] = false;
+    img.onload = () => { TEX_OK[f.key] = true; };
+    img.onerror = () => {
+      TEX_OK[f.key] = false;
+      if (f.alt && img.src.indexOf(f.alt.split("/").pop()) === -1) img.src = f.alt; // ripiega sul nome reale
+      // altrimenti resta il fallback procedurale per gli elementi di questa texture
+    };
+    img.src = f.src;
+  }
+}
+loadTextures();
+window.__gameTextures = TEX; // utile per verifiche/debug: le 6 immagini caricate
+
+/* Ritagli (crop) scelti dentro gli sprite sheet Hyptosis.
+   Ogni crop è usato solo se la sua immagine è caricata: altrimenti vale
+   il disegno procedurale corrispondente (pavimento, muri, porte, chiavi,
+   leva, tesori, personaggio, malvagio, slime, gemme). */
+const CROPS = {
+  floor:    { tex: "batch5",  sx: 80,  sy: 200, sw: 90,  sh: 90 },   // pavimento in pietra di caverna
+  wall:     { tex: "batch1",  sx: 764, sy: 500, sw: 78,  sh: 66 },   // muro di mattoni in pietra
+  doorWood: { tex: "batch1",  sx: 168, sy: 760, sw: 76,  sh: 76 },   // telaio in legno per le porte
+  gemBg:    { tex: "batch2",  sx: 200, sy: 200, sw: 64,  sh: 64 },   // sfondo per le gemme
+  keyBg:    { tex: "batch3",  sx: 300, sy: 300, sw: 80,  sh: 80 },   // sfondo per le chiavi
+  leverBg:  { tex: "batch2",  sx: 420, sy: 420, sw: 80,  sh: 80 },   // sfondo per la leva
+  player:   { tex: "sprites", sx: 755, sy: 200, sw: 70,  sh: 80 },   // guerriera con spada dello sprite sheet
+  villain:  { tex: "sprites", sx: 6,   sy: 30,  sw: 74,  sh: 62 },   // bestia malvagia dello sprite sheet
+  slime:    { tex: "sprites", sx: 468, sy: 382, sw: 96,  sh: 88, keyWhite: true, keyMagenta: true }, // blob blu
+  treasureAbout:   { tex: "sprites", sx: 140, sy: 30,  sw: 68, sh: 82 },  // cubo di cristallo
+  treasureProfile: { tex: "batch4",  sx: 120, sy: 120, sw: 96, sh: 96 },
+  treasureConfig:  { tex: "batch4",  sx: 320, sy: 320, sw: 96, sh: 96 },
+  treasureContact: { tex: "batch4",  sx: 520, sy: 520, sw: 96, sh: 96 },
+  trophy:   { tex: "batch4",  sx: 150, sy: 150, sw: 96, sh: 96 },    // decorazione "trofeo/oggetti"
+};
+
+function texReady(crop) {
+  return !!(crop && TEX_OK[crop.tex] && TEX[crop.tex] && TEX[crop.tex].naturalWidth > 0);
+}
+/* Disegna un crop della texture; ritorna false se non disponibile (fallback procedurale) */
+function drawCrop(crop, dx, dy, dw, dh, alpha) {
+  if (!texReady(crop)) return false;
+  ctx.save();
+  if (typeof alpha === "number") ctx.globalAlpha = alpha;
+  ctx.drawImage(TEX[crop.tex], crop.sx, crop.sy, crop.sw, crop.sh, dx, dy, dw, dh);
+  ctx.restore();
+  return true;
+}
+/* Ritaglio con sfondo bianco/magenta reso trasparente (cache su canvas offscreen):
+   serve per gli sprite contenuti in celle con sfondo pieno nello sprite sheet */
+const keyedCache = new Map();
+function keyedSprite(crop) {
+  if (!texReady(crop)) return null;
+  if (keyedCache.has(crop.tex + crop.sx + "," + crop.sy)) return keyedCache.get(crop.tex + crop.sx + "," + crop.sy);
+  const c = document.createElement("canvas");
+  c.width = crop.sw; c.height = crop.sh;
+  const g = c.getContext("2d");
+  g.drawImage(TEX[crop.tex], crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.sw, crop.sh);
+  try {
+    const data = g.getImageData(0, 0, crop.sw, crop.sh);
+    const px = data.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], gg = px[i + 1], b = px[i + 2];
+      const nearWhite = r > 232 && gg > 232 && b > 232;
+      const nearMagenta = r > 170 && gg < 100 && b > 170;
+      if ((crop.keyWhite && nearWhite) || (crop.keyMagenta && nearMagenta)) px[i + 3] = 0;
+    }
+    g.putImageData(data, 0, 0);
+  } catch (e) { /* canvas non leggibile: si usa il ritaglio grezzo */ }
+  keyedCache.set(crop.tex + crop.sx + "," + crop.sy, c);
+  return c;
+}
+
+/* ---------------- Texture procedurali (offscreen canvas, fallback) ---------------- */
 function makeTileCanvas(draw) {
   const c = document.createElement("canvas");
   c.width = TILE; c.height = TILE;
@@ -705,10 +841,8 @@ function makeFloorTile(seed, base) {
     const rnd = mulberry32(seed);
     g.fillStyle = base;
     g.fillRect(0, 0, TILE, TILE);
-    // variazione di luminosità
     g.fillStyle = "rgba(255,255,255," + (rnd() * 0.04).toFixed(3) + ")";
     g.fillRect(0, 0, TILE, TILE);
-    // fughe tra lastre
     g.strokeStyle = "rgba(15,23,42,0.55)";
     g.lineWidth = 2;
     g.strokeRect(1, 1, TILE - 2, TILE - 2);
@@ -716,12 +850,10 @@ function makeFloorTile(seed, base) {
     g.moveTo(0, TILE / 2); g.lineTo(TILE, TILE / 2);
     g.moveTo(TILE / 2, 0); g.lineTo(TILE / 2, TILE);
     g.stroke();
-    // speckles
     for (let i = 0; i < 22; i++) {
       g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.14)";
       g.fillRect(rnd() * TILE, rnd() * TILE, 2, 2);
     }
-    // qualche crepa decorativa
     if (rnd() > 0.62) {
       g.strokeStyle = "rgba(15,23,42,0.35)";
       g.lineWidth = 1;
@@ -743,7 +875,6 @@ function makeWallTile(seed) {
     grad.addColorStop(1, "#1e293b");
     g.fillStyle = grad;
     g.fillRect(0, 0, TILE, TILE);
-    // corsi di mattoni sfalsati
     g.strokeStyle = "rgba(15,23,42,0.6)";
     g.lineWidth = 2;
     const rows = 3, rh = TILE / rows;
@@ -756,7 +887,6 @@ function makeWallTile(seed) {
         g.beginPath(); g.moveTo(cx, r * rh); g.lineTo(cx, (r + 1) * rh); g.stroke();
       }
     }
-    // speckles e bordo superiore illuminato
     for (let i = 0; i < 16; i++) {
       g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.15)";
       g.fillRect(rnd() * TILE, rnd() * TILE, 2, 2);
@@ -776,10 +906,14 @@ const wallTile = makeWallTile(7);
    Griglia di caratteri:
    '#' muro · '.' pavimento · 'b' porta blu · 'r' porta rossa · 'g' cancello (leva)
    La mappa è "scolpita" con stanze e corridoi larghi 2 tile.
-   Catena degli enigmi (nessun bypass possibile):
-   start (sud-ovest) -> stanza nord-ovest (Chiave Blu) -> corridoio centrale
-   (Porta Blu) -> corridoio nord -> stanza della leva -> cancello sud-est ->
-   stanza Chiave Rossa -> corridoio est (Porta Rossa) -> stanza del Trofeo. */
+   Ingresso: bordo SUD al centro (tile MAP_H-1, x centrale), davanti al
+   giocatore si trova il personaggio malvagio che spiega l'obiettivo.
+   Catena degli enigmi (le porte si aprono con chiave, leva o con la spada):
+   ingresso sud -> stanza nord-ovest (Chiave Blu + tesoro about) ->
+   corridoio centrale (Porta Blu) -> stanza della leva a nord
+   (tesoro profile) -> cancello sud-est -> stanza Chiave Rossa
+   (tesoro config) -> corridoio est (Porta Rossa) -> stanza a nord-est
+   (tesoro contact). Raccogliendo tutti e 4 i tesori si vince. */
 let grid = [];
 
 function buildMap() {
@@ -792,24 +926,26 @@ function buildMap() {
   const setTile = (x, y, ch) => { grid[y][x] = ch; };
 
   // --- Stanze ---
-  carveRect(1, 14, 6, 4);    // stanza di partenza (sud-ovest)
-  carveRect(1, 2, 6, 4);     // stanza della Chiave Blu (nord-ovest)
-  carveRect(14, 2, 6, 4);    // stanza della leva (nord, centro)
+  carveRect(1, 14, 6, 4);    // stanza sud-ovest (raggiungibile dall'ingresso)
+  carveRect(1, 2, 6, 4);     // stanza nord-ovest: Chiave Blu + tesoro about
+  carveRect(14, 2, 6, 4);    // stanza della leva (nord, centro) + tesoro profile
   carveRect(21, 2, 3, 4);    // deposito con gemme (nord-est, separato da muro x=20)
-  carveRect(19, 14, 6, 4);   // stanza della Chiave Rossa (sud-est)
-  carveRect(25, 2, 4, 4);    // stanza del Trofeo (nord-est)
+  carveRect(19, 14, 6, 4);   // stanza della Chiave Rossa (sud-est) + tesoro config
+  carveRect(25, 2, 4, 4);    // stanza nord-est: tesoro contact
 
   // --- Corridoi ---
-  carveRect(2, 6, 2, 8);     // corridoio ovest: partenza <-> Chiave Blu
-  carveRect(7, 15, 5, 2);    // corridoio sud: partenza -> corridoio centrale
+  carveRect(2, 6, 2, 8);     // corridoio ovest: sud-ovest <-> nord-ovest
+  carveRect(7, 15, 5, 2);    // corridoio sud: sud-ovest -> corridoio centrale
   carveRect(10, 7, 2, 10);   // corridoio centrale verticale (qui sta la Porta Blu)
-  carveRect(7, 9, 2, 6);     // vicolo cieco con gemme (muro x=9: nessun bypass)
+  carveRect(7, 9, 2, 6);     // vicolo cieco con gemme (muro x=9: nessun bypass col corridoio centrale)
   carveRect(10, 7, 11, 2);   // corridoio nord: centrale -> leva / cancello
   carveRect(16, 6, 2, 1);    // collegamento stanza leva <-> corridoio nord
   carveRect(21, 6, 3, 3);    // collegamento deposito <-> corridoio nord
   carveRect(19, 9, 2, 8);    // corridoio sud-est verso Chiave Rossa (qui sta il cancello)
-  carveRect(25, 15, 3, 2);   // raccordo stanza Rossa -> corridoio del Trofeo
+  carveRect(25, 15, 3, 2);   // raccordo stanza Rossa -> corridoio del tesoro contact
   carveRect(26, 6, 2, 9);    // corridoio verticale est (qui sta la Porta Rossa)
+  carveRect(13, 17, 3, 3);   // ingresso dal bordo sud, al centro: x 13-15, y 17-19
+  carveRect(11, 16, 5, 2);   // collegamento ingresso <-> corridoio centrale / corridoio sud
 
   // --- Pilastri decorativi (ostacoli singoli dentro le stanze) ---
   setTile(5, 15, "#");
@@ -826,10 +962,18 @@ function buildMap() {
 
   // --- Entità della partita ---
   const items = [];
-  const addItem = (type, tx, ty) => items.push({ type, tx, ty, ...tileCenter(tx, ty), taken: false });
+  const addItem = (type, tx, ty, extra) => items.push({ type, tx, ty, ...(extra || {}), ...tileCenter(tx, ty), taken: false });
 
+  // Catena di accesso (le porte si aprono anche con la spada: vedi tryAttack)
   addItem("blueKey", 2, 3);
   addItem("redKey", 23, 16);
+
+  // I 4 tesori: about, profile, config, contact (uno per area della catena)
+  addItem("treasure", 3, 4,   { id: "about" });    // stanza nord-ovest
+  addItem("treasure", 14, 2,  { id: "profile" });  // stanza della leva, a nord
+  addItem("treasure", 24, 17, { id: "config" });   // stanza sud-est, Chiave Rossa
+  addItem("treasure", 26, 2,  { id: "contact" });  // stanza nord-est, oltre la Porta Rossa
+
   addItem("gem", 5, 2);  addItem("gem", 8, 10); addItem("gem", 7, 13);
   addItem("gem", 10, 9); addItem("gem", 13, 7); addItem("gem", 20, 8);
   addItem("gem", 14, 5); addItem("gem", 21, 4); addItem("gem", 23, 2);
@@ -837,17 +981,22 @@ function buildMap() {
   addItem("gem", 6, 17);
 
   const lever = { ...tileCenter(18, 3), tx: 18, ty: 3, on: false };
-  const trophy = { ...tileCenter(26, 2), tx: 26, ty: 2 };
-  const startPos = tileCenter(2, 16);
+  // Ingresso dal basso, al centro: ultima riga della mappa (MAP_H-1), x centrale
+  const startTx = Math.floor(MAP_W / 2) - 1; // 14 con MAP_W=30
+  const startTy = MAP_H - 1;                 // 19 con MAP_H=20
+  grid[startTy][startTx] = ".";              // la cella di partenza è pavimento
+  const startPos = tileCenter(startTx, startTy);
+  // Il personaggio malvagio attende il giocatore subito davanti all'ingresso (a nord)
+  const villain = { ...tileCenter(startTx, startTy - 1), tx: startTx, ty: startTy - 1 };
 
-  // Slime pattuglianti (zone ampie: il giocatore può passarci accanto)
+  // Slime pattuglianti (zone ampie: il giocatore può passarci accanto — o colpirli con la spada)
   const slimes = [
-    { axis: "y", min: tileCenter(2, 8).y, max: tileCenter(2, 12).y, fixed: tileCenter(2, 8).x, pos: tileCenter(2, 10).y, dir: 1, speed: 55 },
-    { axis: "x", min: tileCenter(11, 7).x, max: tileCenter(19, 7).x, fixed: tileCenter(11, 7).y, pos: tileCenter(15, 7).x, dir: -1, speed: 70 },
-    { axis: "x", min: tileCenter(20, 16).x, max: tileCenter(23, 16).x, fixed: tileCenter(20, 16).y, pos: tileCenter(22, 16).x, dir: 1, speed: 65 },
+    { axis: "y", min: tileCenter(2, 8).y, max: tileCenter(2, 12).y, fixed: tileCenter(2, 8).x, pos: tileCenter(2, 10).y, dir: 1, speed: 55, dead: false },
+    { axis: "x", min: tileCenter(11, 7).x, max: tileCenter(19, 7).x, fixed: tileCenter(11, 7).y, pos: tileCenter(15, 7).x, dir: -1, speed: 70, dead: false },
+    { axis: "x", min: tileCenter(20, 16).x, max: tileCenter(23, 16).x, fixed: tileCenter(20, 16).y, pos: tileCenter(22, 16).x, dir: 1, speed: 65, dead: false },
   ];
 
-  return { items, lever, trophy, startPos, slimes };
+  return { items, lever, villain, startPos, startTx, startTy, slimes };
 }
 
 function tileAt(tx, ty) {
@@ -864,16 +1013,26 @@ let flags = null;
 let elapsed = 0;
 let toastTimer = null;
 let bumpCooldown = 0;
+let visited = [];      // fog of war: tile già viste almeno una volta
+let villainTalkT = 0;  // secondi residui del messaggio del malvagio all'ingresso
 
 function resetGame() {
   world = buildMap();
   player = {
     x: world.startPos.x, y: world.startPos.y,
-    dirX: 0, dirY: 1, moving: false, walkPhase: 0, invuln: 0,
+    facing: "up", // 4 direzioni: up | down | left | right (si entra guardando il malvagio, a nord)
+    dirX: 0, dirY: -1, moving: false, walkPhase: 0, invuln: 0,
+    attackTimer: 0, attackCooldown: 0,
   };
-  flags = { hasBlue: false, hasRed: false, leverOn: false, gems: 0 };
+  flags = {
+    hasBlue: false, hasRed: false, leverOn: false, gems: 0, kills: 0,
+    treasures: { about: false, profile: false, config: false, contact: false },
+  };
   elapsed = 0;
   bumpCooldown = 0;
+  villainTalkT = 0;
+  visited = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
+  updateFog(); // all'inizio è visibile solo il raggio intorno al punto di ingresso
   el.touchInteract.classList.remove("ready");
   updateHUD();
 }
@@ -886,24 +1045,44 @@ function openDoor(char) {
   return opened;
 }
 
-/* ---------------- HUD / obiettivi / toast ---------------- */
-const OBJECTIVES = [
-  { test: () => !flags.hasBlue, text: "Trova la Chiave Blu a nord-ovest" },
-  { test: () => flags.hasBlue && !world.lever.on, text: "Porta Blu → attiva la Leva a nord" },
-  { test: () => world.lever.on && !flags.hasRed, text: "Prendi la Chiave Rossa a sud-est" },
-  { test: () => flags.hasRed, text: "Porta Rossa → raggiungi il Trofeo! 🏆" },
-];
+/* ---------------- Fog of war ----------------
+   Ogni frame il raggio intorno al giocatore (FOG_RADIUS tile) viene marcato
+   come "visitato". In rendering: tile nel raggio = nitide; tile visitate ma
+   fuori raggio = velo scuro semi-trasparente; tile mai viste = nere. */
+function updateFog() {
+  if (!player) return;
+  const r = Math.ceil(FOG_RADIUS);
+  const ptx = Math.floor(player.x / TILE), pty = Math.floor(player.y / TILE);
+  for (let ty = pty - r; ty <= pty + r; ty++)
+    for (let tx = ptx - r; tx <= ptx + r; tx++) {
+      if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) continue;
+      const c = tileCenter(tx, ty);
+      if (Math.hypot(c.x - player.x, c.y - player.y) / TILE <= FOG_RADIUS) visited[ty][tx] = true;
+    }
+}
+function tileVisibleNow(tx, ty) {
+  const c = tileCenter(tx, ty);
+  return Math.hypot(c.x - player.x, c.y - player.y) / TILE <= FOG_RADIUS;
+}
 
+/* ---------------- HUD / obiettivi / toast ---------------- */
+const TREASURE_CHIPS = {
+  about: () => el.chipAbout, profile: () => el.chipProfile,
+  config: () => el.chipConfig, contact: () => el.chipContact,
+};
+function treasuresGot() {
+  return TREASURE_IDS.filter((id) => flags && flags.treasures[id]).length;
+}
 function updateHUD() {
   if (!flags) return;
-  el.chipBlue.classList.toggle("has-blue", flags.hasBlue);
-  el.chipRed.classList.toggle("has-red", flags.hasRed);
-  el.chipLever.classList.toggle("has-lever", flags.leverOn);
+  for (const id of TREASURE_IDS) {
+    TREASURE_CHIPS[id]().classList.toggle("got", !!flags.treasures[id]);
+  }
   el.gemCount.textContent = String(flags.gems);
   el.timeVal.textContent = fmtTime(elapsed);
-  const obj = OBJECTIVES.find((o) => o.test());
+  const got = treasuresGot();
   el.objective.innerHTML = '<span class="obj-label">Obiettivo:</span> ' +
-    (obj ? obj.text : "Trofeo raggiunto!");
+    "Raccogli tutti e 4 i tesori (about, profile, config, contact) · " + got + "/4";
 }
 
 function showToast(msg, ms) {
@@ -951,6 +1130,9 @@ const sfx = {
   lever: () => { beep(300, 0.08, "square"); beep(660, 0.16, "square", 0.09); },
   bump: () => beep(140, 0.12, "square"),
   hurt: () => beep(200, 0.2, "sawtooth", 0, 90),
+  swing: () => beep(700, 0.14, "sawtooth", 0, 180),
+  hit: () => { beep(320, 0.08, "square"); beep(180, 0.16, "sawtooth", 0.05, 90); },
+  treasure: () => [659, 880, 1109, 1319].forEach((f, i) => beep(f, 0.22, "triangle", i * 0.09)),
   win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.28, "triangle", i * 0.16)),
 };
 
@@ -962,7 +1144,8 @@ window.addEventListener("keydown", (e) => {
   if (PREVENT.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
-  if (e.code === "KeyE" || e.code === "Space") tryInteract();
+  if (e.code === "KeyE") tryInteract();
+  if (e.code === "Space" || e.code === "KeyZ") tryAttack();
   if (e.code === "KeyP") togglePause();
   if (e.code === "KeyR" && (state === "playing" || state === "won" || state === "paused")) restart();
 });
@@ -991,6 +1174,14 @@ el.touchInteract.addEventListener("pointerdown", (e) => {
 el.touchInteract.addEventListener("pointerup", () => el.touchInteract.classList.remove("active"));
 el.touchInteract.addEventListener("pointercancel", () => el.touchInteract.classList.remove("active"));
 el.touchInteract.addEventListener("contextmenu", (e) => e.preventDefault());
+el.touchAttack.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  el.touchAttack.classList.add("active");
+  tryAttack();
+});
+el.touchAttack.addEventListener("pointerup", () => el.touchAttack.classList.remove("active"));
+el.touchAttack.addEventListener("pointercancel", () => el.touchAttack.classList.remove("active"));
+el.touchAttack.addEventListener("contextmenu", (e) => e.preventDefault());
 // Sicurezza: se un dito viene rilasciato fuori dal pulsante, azzera comunque i tasti touch
 window.addEventListener("pointerup", () => {
   document.querySelectorAll(".touch-btn[data-key]").forEach((btn) => {
@@ -1012,26 +1203,93 @@ function nearLever() {
   return d < TILE * 1.25;
 }
 
+function activateLever() {
+  world.lever.on = true;
+  flags.leverOn = true;
+  if (openDoor("g")) {
+    sfx.lever();
+    showToast("🕹 Leva attivata! Il cancello a sud-est si è aperto.");
+  }
+  updateHUD();
+}
+
 function tryInteract() {
   initAudio();
   if (state !== "playing" || !world) return;
-  if (nearLever() && !world.lever.on) {
-    world.lever.on = true;
-    flags.leverOn = true;
-    if (openDoor("g")) {
-      sfx.lever();
-      showToast("🕹 Leva attivata! Il cancello a sud-est si è aperto.");
-    }
-    updateHUD();
+  if (nearLever() && !world.lever.on) activateLever();
+}
+
+/* Vettore unitario della direzione guardata dal giocatore */
+function facingVec() {
+  switch (player.facing) {
+    case "up": return { x: 0, y: -1 };
+    case "down": return { x: 0, y: 1 };
+    case "left": return { x: -1, y: 0 };
+    default: return { x: 1, y: 0 }; // right
   }
+}
+
+/* Attacco con la spada (Spazio/Z o pulsante touch ⚔):
+   fendente nella direzione guardata che colpisce slime e porte chiuse
+   (le porte si aprono anche senza chiave) e aziona la leva a portata. */
+function tryAttack() {
+  initAudio();
+  if (state !== "playing" || !world || !player) return;
+  if (player.attackCooldown > 0) return;
+  player.attackTimer = ATTACK_DUR;
+  player.attackCooldown = ATTACK_CD;
+  sfx.swing();
+  const v = facingVec();
+  const cx = player.x + v.x * 40;
+  const cy = player.y + v.y * 40;
+  const hw = v.x !== 0 ? 36 : 30;   // semi-larghezza del colpo
+  const hh = v.y !== 0 ? 36 : 30;   // semi-altezza del colpo
+  const inHit = (x, y, pad) => Math.abs(x - cx) <= hw + pad && Math.abs(y - cy) <= hh + pad;
+
+  // Slime colpiti: sconfitti e rimossi dalla mappa
+  for (const s of world.slimes) {
+    if (s.dead) continue;
+    const p = slimePos(s);
+    if (inHit(p.x, p.y, 14)) {
+      s.dead = true;
+      flags.kills++;
+      sfx.hit();
+      showToast("⚔ Slime sconfitto con la spada!");
+    }
+  }
+
+  // Porte/cancello nel raggio del fendente: si aprono anche senza chiave
+  const tx0 = Math.floor((cx - hw) / TILE), tx1 = Math.floor((cx + hw) / TILE);
+  const ty0 = Math.floor((cy - hh) / TILE), ty1 = Math.floor((cy + hh) / TILE);
+  const hitChars = new Set();
+  for (let ty = ty0; ty <= ty1; ty++)
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const ch = tileAt(tx, ty);
+      if (ch === "b" || ch === "r" || ch === "g") hitChars.add(ch);
+    }
+  for (const ch of hitChars) {
+    if (openDoor(ch)) {
+      sfx.door();
+      if (ch === "g") {
+        world.lever.on = true; flags.leverOn = true;
+        showToast("⚔ Cancello aperto con la spada!");
+      } else {
+        showToast("⚔ " + (ch === "b" ? "Porta Blu" : "Porta Rossa") + " aperta con la spada!");
+      }
+      updateHUD();
+    }
+  }
+
+  // Leva a portata di fendente: stessa interazione del tasto E
+  if (!world.lever.on && inHit(world.lever.x, world.lever.y, 10)) activateLever();
 }
 
 function bumpMessage(ch) {
   if (!ch || bumpCooldown > 0) return;
   bumpCooldown = 3;
-  if (ch === "b" && !flags.hasBlue) { showToast("🔒 Porta Blu: ti serve la Chiave Blu (a nord-ovest)."); sfx.bump(); }
-  else if (ch === "r" && !flags.hasRed) { showToast("🔒 Porta Rossa: ti serve la Chiave Rossa (a sud-est)."); sfx.bump(); }
-  else if (ch === "g") { showToast("⛔ Cancello chiuso: attiva prima la Leva a nord."); sfx.bump(); }
+  if (ch === "b" && !flags.hasBlue) { showToast("🔒 Porta Blu: ti serve la Chiave Blu, oppure colpiscila con la spada (Spazio/Z)."); sfx.bump(); }
+  else if (ch === "r" && !flags.hasRed) { showToast("🔒 Porta Rossa: ti serve la Chiave Rossa, oppure colpiscila con la spada (Spazio/Z)."); sfx.bump(); }
+  else if (ch === "g") { showToast("⛔ Cancello chiuso: attiva la Leva a nord, oppure colpiscilo con la spada."); sfx.bump(); }
 }
 
 // Apre una porta quando il giocatore la tocca, se ha la chiave giusta
@@ -1048,7 +1306,7 @@ function tryOpenTouchedDoors() {
         sfx.door(); showToast("🔓 Porta Blu aperta!"); updateHUD(); return;
       }
       if (ch === "r" && flags.hasRed && openDoor("r")) {
-        sfx.door(); showToast("🔓 Porta Rossa aperta! Il Trofeo è vicino…"); updateHUD(); return;
+        sfx.door(); showToast("🔓 Porta Rossa aperta! Il tesoro contact è vicino…"); updateHUD(); return;
       }
     }
   }
@@ -1063,16 +1321,21 @@ function checkPickups() {
         flags.gems++; sfx.gem();
       } else if (it.type === "blueKey") {
         flags.hasBlue = true; sfx.key();
-        showToast("🔑 Chiave Blu ottenuta! Ora apri la Porta Blu nel corridoio centrale.");
+        showToast("🔑 Chiave Blu ottenuta! Ora apri la Porta Blu nel corridoio centrale (o usa la spada).");
       } else if (it.type === "redKey") {
         flags.hasRed = true; sfx.key();
-        showToast("🔑 Chiave Rossa ottenuta! Vai alla Porta Rossa a est.");
+        showToast("🔑 Chiave Rossa ottenuta! Vai alla Porta Rossa a est (o usa la spada).");
+      } else if (it.type === "treasure") {
+        flags.treasures[it.id] = true;
+        sfx.treasure();
+        const got = treasuresGot();
+        showToast(TREASURE_META[it.id].emoji + " Tesoro " + it.id + " raccolto! (" + got + "/4)", 3400);
+        updateHUD();
+        if (got >= 4) { winGame(); return; }
       }
       updateHUD();
     }
   }
-  // Trofeo -> vittoria
-  if (Math.hypot(player.x - world.trophy.x, player.y - world.trophy.y) < 36) winGame();
 }
 
 function winGame() {
@@ -1081,6 +1344,7 @@ function winGame() {
   sfx.win();
   el.finalTime.textContent = fmtTime(elapsed);
   el.finalGems.textContent = String(flags.gems);
+  el.finalTreasures.textContent = treasuresGot() + "/4";
   el.victoryOverlay.classList.remove("hidden");
   syncStateUI();
   updateHUD();
@@ -1110,6 +1374,10 @@ function movePlayer(dt) {
 
   player.moving = ix !== 0 || iy !== 0;
   if (!player.moving) return;
+
+  // Direzione guardata: asse dominante dell'ultimo movimento (4 direzioni)
+  if (Math.abs(ix) > Math.abs(iy)) player.facing = ix > 0 ? "right" : "left";
+  else if (iy !== 0) player.facing = iy > 0 ? "down" : "up";
 
   const len = Math.hypot(ix, iy);
   ix /= len; iy /= len;
@@ -1147,6 +1415,7 @@ function slimePos(s) {
 }
 function updateSlimes(dt) {
   for (const s of world.slimes) {
+    if (s.dead) continue; // sconfitto con la spada: rimosso
     s.pos += s.dir * s.speed * dt;
     if (s.pos > s.max) { s.pos = s.max; s.dir = -1; }
     if (s.pos < s.min) { s.pos = s.min; s.dir = 1; }
@@ -1162,7 +1431,7 @@ function updateSlimes(dt) {
         if (!collidesAt(px, py).length) { player.x = px; player.y = py; }
         player.invuln = 1.2;
         sfx.hurt();
-        showToast("🟢 Ouch! Lo slime ti ha spinto indietro.");
+        showToast("🟢 Ouch! Lo slime ti ha spinto indietro. Colpiscilo con la spada (Spazio/Z).");
       }
     }
   }
@@ -1173,7 +1442,11 @@ function update(dt) {
   elapsed += dt;
   bumpCooldown = Math.max(0, bumpCooldown - dt);
   player.invuln = Math.max(0, player.invuln - dt);
+  player.attackTimer = Math.max(0, player.attackTimer - dt);
+  player.attackCooldown = Math.max(0, player.attackCooldown - dt);
+  villainTalkT = Math.max(0, villainTalkT - dt);
   movePlayer(dt);
+  updateFog();
   tryOpenTouchedDoors();
   updateSlimes(dt);
   checkPickups();
@@ -1202,9 +1475,13 @@ function drawDoorTile(tx, ty, ch, t) {
   g.save();
   g.fillStyle = "#0f172a";
   g.fillRect(x, y, TILE, TILE);
+  // Texture in legno sotto il disegno procedurale della porta (se caricata)
+  drawCrop(CROPS.doorWood, x, y, TILE, TILE, 0.85);
+  g.fillStyle = "rgba(15,23,42,0.45)";
+  g.fillRect(x, y, TILE, TILE);
 
   if (ch === "g") {
-    // Cancello a saracinesca (aperto dalla leva)
+    // Cancello a saracinesca (aperto dalla leva — o colpito con la spada)
     g.fillStyle = "#334155";
     g.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
     g.fillStyle = "#94a3b8";
@@ -1256,11 +1533,8 @@ function drawKeyShape(x, y, color, rot, scale) {
   g.strokeStyle = color;
   g.lineWidth = 5;
   g.lineCap = "round";
-  // arco della chiave
   g.beginPath(); g.arc(-8, 0, 7, 0, Math.PI * 2); g.stroke();
-  // stelo
   g.beginPath(); g.moveTo(-2, 0); g.lineTo(14, 0); g.stroke();
-  // denti
   g.beginPath();
   g.moveTo(9, 0); g.lineTo(9, 7);
   g.moveTo(14, 0); g.lineTo(14, 8);
@@ -1268,19 +1542,59 @@ function drawKeyShape(x, y, color, rot, scale) {
   g.restore();
 }
 
+/* Tesoro raccoglibile: alone colorato, texture in medaglione, emoji e nome */
+function drawTreasure(it, t) {
+  const g = ctx;
+  const meta = TREASURE_META[it.id];
+  const cy = it.y + Math.sin(t * 2.5 + it.x) * 3;
+  const cropKey = "treasure" + it.id.charAt(0).toUpperCase() + it.id.slice(1);
+  g.save();
+  // alone pulsante del tesoro
+  g.globalAlpha = 0.20 + 0.08 * Math.sin(t * 4);
+  g.fillStyle = meta.color;
+  g.beginPath(); g.arc(it.x, cy, 25, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+  // medaglione con la texture Hyptosis (fallback: alone + emoji, qui sotto)
+  g.save();
+  g.beginPath(); g.arc(it.x, cy, 19, 0, Math.PI * 2); g.clip();
+  drawCrop(CROPS[cropKey], it.x - 19, cy - 19, 38, 38, 0.9);
+  g.fillStyle = "rgba(15,23,42,0.25)";
+  g.fillRect(it.x - 19, cy - 19, 38, 38);
+  g.restore();
+  g.beginPath(); g.arc(it.x, cy, 19, 0, Math.PI * 2);
+  g.strokeStyle = meta.color; g.lineWidth = 2.5; g.stroke();
+  // icona del tesoro
+  g.font = "21px system-ui, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(meta.emoji, it.x, cy + 1);
+  // etichetta con il nome (about / profile / config / contact)
+  g.font = "700 11px system-ui, sans-serif";
+  const tw = g.measureText(it.id).width + 14;
+  g.fillStyle = "rgba(15,23,42,0.88)";
+  g.strokeStyle = meta.color; g.lineWidth = 1.2;
+  roundRectPath(g, it.x - tw / 2, cy + 22, tw, 16, 8); g.fill(); g.stroke();
+  g.fillStyle = "#f8fafc";
+  g.fillText(it.id, it.x, cy + 30);
+  g.restore();
+}
+
 function drawItem(it, t) {
   const g = ctx;
   const bob = Math.sin(t * 3 + it.x) * 4;
+  if (it.type === "treasure") { drawTreasure(it, t); return; }
   if (it.type === "gem") {
     const s = 10 + Math.sin(t * 3 + it.y) * 1.5;
     g.save();
     g.translate(it.x, it.y + bob * 0.6);
-    // alone
     g.globalAlpha = 0.25;
     g.fillStyle = COLORS.indigo;
     g.beginPath(); g.arc(0, 0, s + 6, 0, Math.PI * 2); g.fill();
     g.globalAlpha = 1;
-    // diamante
+    // texture della gemma dietro il diamante procedurale (se caricata)
+    g.save();
+    g.beginPath(); g.arc(0, 0, s + 2, 0, Math.PI * 2); g.clip();
+    drawCrop(CROPS.gemBg, -s - 2, -s - 2, (s + 2) * 2, (s + 2) * 2, 0.5);
+    g.restore();
     g.beginPath();
     g.moveTo(0, -s); g.lineTo(s * 0.75, -s * 0.2); g.lineTo(0, s); g.lineTo(-s * 0.75, -s * 0.2);
     g.closePath();
@@ -1294,11 +1608,15 @@ function drawItem(it, t) {
   } else {
     const col = it.type === "blueKey" ? COLORS.blue : COLORS.red;
     g.save();
-    // alone pulsante
     g.globalAlpha = 0.22 + 0.1 * Math.sin(t * 4);
     g.fillStyle = col;
     g.beginPath(); g.arc(it.x, it.y + bob, 22, 0, Math.PI * 2); g.fill();
     g.globalAlpha = 1;
+    // texture dietro la chiave procedurale (se caricata)
+    g.save();
+    g.beginPath(); g.arc(it.x, it.y + bob, 20, 0, Math.PI * 2); g.clip();
+    drawCrop(CROPS.keyBg, it.x - 20, it.y + bob - 20, 40, 40, 0.45);
+    g.restore();
     drawKeyShape(it.x, it.y + bob, col, Math.sin(t * 2 + it.x) * 0.25, 1.25);
     g.restore();
   }
@@ -1307,15 +1625,15 @@ function drawItem(it, t) {
 function drawLever(t) {
   const g = ctx;
   const L = world.lever;
+  // texture dietro la base della leva (se caricata)
+  drawCrop(CROPS.leverBg, L.x - 24, L.y - 24, 48, 48, 0.4);
   g.save();
   g.translate(L.x, L.y);
-  // base in pietra
   g.fillStyle = "#475569";
   g.strokeStyle = "#0f172a"; g.lineWidth = 2;
   g.beginPath(); g.arc(0, 4, 15, 0, Math.PI * 2); g.fill(); g.stroke();
   g.fillStyle = "#334155";
   g.beginPath(); g.arc(0, 4, 10, 0, Math.PI * 2); g.fill();
-  // maniglia: inclinazione opposta a seconda dello stato (pivot al centro)
   const kx = L.on ? 13 : -13, ky = -12;
   g.strokeStyle = "#cbd5e1"; g.lineWidth = 4; g.lineCap = "round";
   g.beginPath(); g.moveTo(0, 4); g.lineTo(kx, ky); g.stroke();
@@ -1348,47 +1666,78 @@ function drawLever(t) {
   }
 }
 
-function drawTrophy(t) {
+/* Personaggio malvagio all'ingresso: texture mostro, o mostro procedurale.
+   Quando il giocatore è vicino (o nei primi secondi) mostra il suo messaggio. */
+function drawVillain(t) {
   const g = ctx;
-  const T = world.trophy;
-  const pulse = (t % 2) / 2; // onda del portale
+  const V = world.villain;
+  const bob = Math.sin(t * 2.2) * 2.5;
   g.save();
-  g.translate(T.x, T.y);
-  // anelli del portale
-  for (let i = 0; i < 2; i++) {
-    const r = 20 + ((pulse + i * 0.5) % 1) * 26;
-    g.globalAlpha = 0.5 * (1 - ((pulse + i * 0.5) % 1));
-    g.strokeStyle = COLORS.gold; g.lineWidth = 3;
-    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  g.translate(V.x, V.y);
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.beginPath(); g.ellipse(0, 16, 20, 7, 0, 0, Math.PI * 2); g.fill();
+  const flip = player && player.x >= V.x ? -1 : 1; // guarda verso il giocatore
+  let drawn = false;
+  if (texReady(CROPS.villain)) {
+    g.save();
+    g.translate(0, -6 + bob);
+    g.scale(flip, 1);
+    g.drawImage(TEX.sprites, CROPS.villain.sx, CROPS.villain.sy, CROPS.villain.sw, CROPS.villain.sh, -30, -26, 60, 52);
+    g.restore();
+    drawn = true;
   }
-  g.globalAlpha = 1;
-  // alone
-  g.globalAlpha = 0.22 + 0.08 * Math.sin(t * 4);
-  g.fillStyle = COLORS.gold;
-  g.beginPath(); g.arc(0, -4, 26, 0, Math.PI * 2); g.fill();
-  g.globalAlpha = 1;
-  const bob = Math.sin(t * 2.5) * 3;
-  g.translate(0, bob);
-  // coppa
-  const grad = g.createLinearGradient(0, -18, 0, 10);
-  grad.addColorStop(0, "#fde68a"); grad.addColorStop(0.5, "#fbbf24"); grad.addColorStop(1, "#b45309");
-  g.fillStyle = grad;
-  g.strokeStyle = "#92400e"; g.lineWidth = 1.5;
-  g.beginPath();
-  g.moveTo(-14, -16); g.lineTo(14, -16); g.lineTo(10, 4);
-  g.quadraticCurveTo(0, 10, -10, 4);
-  g.closePath(); g.fill(); g.stroke();
-  // manici
-  g.lineWidth = 3; g.strokeStyle = "#fbbf24";
-  g.beginPath(); g.arc(-16, -8, 6, Math.PI * 0.4, Math.PI * 1.5); g.stroke();
-  g.beginPath(); g.arc(16, -8, 6, -Math.PI * 0.5, Math.PI * 0.6); g.stroke();
-  // stelo e base
-  g.fillStyle = "#f59e0b";
-  g.fillRect(-3, 6, 6, 8);
-  g.fillRect(-10, 13, 20, 5);
-  // gemma centrale
-  g.fillStyle = COLORS.blue;
-  g.beginPath(); g.arc(0, -6, 4, 0, Math.PI * 2); g.fill();
+  if (!drawn) {
+    // fallback procedurale: corpo scuro, corna, occhi rossi, zanne
+    g.translate(0, bob);
+    g.fillStyle = "#312e81";
+    g.strokeStyle = "#0f172a"; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(0, 2, 17, 19, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#c7d2fe";
+    g.beginPath();
+    g.moveTo(-12, -10); g.lineTo(-18, -22); g.lineTo(-6, -16); g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(12, -10); g.lineTo(18, -22); g.lineTo(6, -16); g.closePath(); g.fill();
+    g.fillStyle = "#ef4444";
+    g.beginPath(); g.arc(-6 * (flip > 0 ? 1 : 1), -4, 2.6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(6, -4, 2.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f8fafc";
+    g.beginPath();
+    g.moveTo(-7, 8); g.lineTo(-4, 8); g.lineTo(-5.5, 13); g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(4, 8); g.lineTo(7, 8); g.lineTo(5.5, 13); g.closePath(); g.fill();
+    g.strokeStyle = "#0f172a"; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, 6, 8, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  }
+  g.restore();
+
+  // Fumetto col messaggio del malvagio: all'inizio della partita o da vicino
+  const near = player && Math.hypot(player.x - V.x, player.y - V.y) < TILE * 3.2;
+  if (state === "playing" && (villainTalkT > 0 || near)) drawVillainBubble(t);
+}
+
+function drawVillainBubble(t) {
+  const g = ctx;
+  const V = world.villain;
+  const lines = [
+    "Per avere tutte le informazioni su",
+    "Davide Laganà dovrai risolvere gli",
+    "indovinelli del labirinto. Raccogli i",
+    "4 tesori: about, profile, config, contact.",
+  ];
+  g.save();
+  g.font = "600 12px system-ui, sans-serif";
+  const bw = 296, bh = lines.length * 16 + 14;
+  const bx = clamp(V.x - bw / 2, 6, MAP_W * TILE - bw - 6);
+  const by = V.y - TILE - bh - 14 + Math.sin(t * 3) * 2;
+  g.fillStyle = "rgba(15,23,42,0.94)";
+  g.strokeStyle = "#ef4444"; g.lineWidth = 1.5;
+  roundRectPath(g, bx, by, bw, bh, 10); g.fill(); g.stroke();
+  g.beginPath(); // coda verso il malvagio
+  g.moveTo(V.x - 8, by + bh); g.lineTo(V.x + 2, by + bh); g.lineTo(V.x - 2, by + bh + 10);
+  g.closePath(); g.fill();
+  g.fillStyle = "#f8fafc";
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  lines.forEach((line, i) => g.fillText(line, bx + bw / 2, by + 20 + i * 16));
   g.restore();
 }
 
@@ -1398,62 +1747,97 @@ function drawSlime(s, t) {
   const squash = 1 + Math.sin(t * 6 + s.fixed) * 0.12;
   g.save();
   g.translate(p.x, p.y);
-  // ombra
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.beginPath(); g.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2); g.fill();
+  const blob = keyedSprite(CROPS.slime); // texture blob blu, sfondo reso trasparente
+  if (blob) {
+    g.scale(1 / squash, squash);
+    g.drawImage(blob, -21, -20, 42, 38);
+    g.restore();
+    return;
+  }
+  // fallback procedurale: slime verde classico
   g.scale(1 / squash, squash);
   const grad = g.createRadialGradient(-5, -10, 3, 0, 0, 20);
   grad.addColorStop(0, "#6ee7b7"); grad.addColorStop(1, "#059669");
   g.fillStyle = grad;
-  g.beginPath(); g.arc(0, 2, 16, Math.PI, 0); // cupola
+  g.beginPath(); g.arc(0, 2, 16, Math.PI, 0);
   g.lineTo(16, 12); g.lineTo(-16, 12);
   g.closePath(); g.fill();
   g.strokeStyle = "#064e3b"; g.lineWidth = 1.5; g.stroke();
-  // occhi
   g.fillStyle = "#022c22";
   g.beginPath(); g.arc(-6, 2, 2.6, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.arc(6, 2, 2.6, 0, Math.PI * 2); g.fill();
-  // bocca
   g.strokeStyle = "#022c22"; g.lineWidth = 1.5;
   g.beginPath(); g.arc(0, 6, 4, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
   g.restore();
 }
 
-function drawPlayer(t) {
+/* Spada del personaggio: lama procedurale ruotata nella direzione guardata;
+   durante l'attacco descrive l'arco del fendente */
+const FACE_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+function drawSword(t) {
   const g = ctx;
-  // lampeggio durante l'invulnerabilità post-urto
-  if (player.invuln > 0 && Math.floor(t * 12) % 2 === 0) g.globalAlpha = 0.35;
-
-  const bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 2) * 1.2;
-  const step = player.moving ? Math.sin(player.walkPhase) * 5 : 0;
-  const lookX = clamp(player.dirX, -1, 1) * 2.2;
-  const lookY = clamp(player.dirY, -1, 1) * 1.6;
-
+  const attacking = player.attackTimer > 0;
+  const p = attacking ? 1 - player.attackTimer / ATTACK_DUR : 0;
+  const base = FACE_ANGLE[player.facing] || 0;
+  // mano: lato destro per down/right/up, lato sinistro per left
+  const handX = player.facing === "left" ? -13 : 13;
+  const handY = player.facing === "up" ? -2 : 4;
   g.save();
-  g.translate(player.x, player.y);
-  // ombra
-  g.fillStyle = "rgba(0,0,0,0.35)";
-  g.beginPath(); g.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); g.fill();
-  g.translate(0, -bob);
+  g.translate(player.x + handX, player.y + handY - (player.moving ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 2) * 1.2));
+  if (attacking) {
+    // arco del fendente: settore traslucido nella direzione guardata
+    g.save();
+    g.globalAlpha = 0.35 * (1 - p) + 0.1;
+    g.fillStyle = "#e0f2fe";
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.arc(0, 0, 44, base - 1.15, base - 1.15 + 2.3 * p);
+    g.closePath(); g.fill();
+    g.restore();
+  }
+  const swing = attacking ? (-1.25 + 2.5 * p) : 0.55;
+  g.rotate(base + swing);
+  // impugnatura, guardia e lama lungo +x
+  g.strokeStyle = "#451a03"; g.lineWidth = 3.5; g.lineCap = "round";
+  g.beginPath(); g.moveTo(-4, 0); g.lineTo(6, 0); g.stroke();
+  g.fillStyle = "#fbbf24";
+  g.fillRect(5, -5, 3.5, 10);
+  g.fillStyle = "#e2e8f0";
+  g.strokeStyle = "#64748b"; g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(8, -2.6); g.lineTo(30, -1.6); g.lineTo(36, 0); g.lineTo(30, 1.6); g.lineTo(8, 2.6);
+  g.closePath(); g.fill(); g.stroke();
+  g.restore();
+}
 
-  // piedi (alternati mentre cammina)
+/* Eroe procedurale in 4 direzioni (fallback completo, e soluzione "di spalle"
+   per la direzione su quando la texture della guerriera è disponibile) */
+function drawHeroProcedural(g, t, bob, step) {
+  const f = player.facing;
+  // piedi alternati mentre cammina
   g.fillStyle = "#334155";
   g.beginPath(); g.ellipse(-6 + step * 0.4, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.ellipse(6 - step * 0.4, 13, 5, 3.5, 0, 0, Math.PI * 2); g.fill();
-
   // corpo / tunica
   const bodyGrad = g.createLinearGradient(0, -6, 0, 14);
   bodyGrad.addColorStop(0, "#38bdf8"); bodyGrad.addColorStop(1, "#0284c7");
   g.fillStyle = bodyGrad;
   g.strokeStyle = "#0c4a6e"; g.lineWidth = 1.5;
   roundRectPath(g, -11, -4, 22, 18, 7); g.fill(); g.stroke();
-  // cintura
   g.fillStyle = "#fbbf24";
   g.fillRect(-11, 8, 22, 3.5);
-
-  // scudo sul lato sinistro
+  if (f === "up") {
+    // zaino sul dorso (vista di spalle)
+    g.fillStyle = "#92400e";
+    roundRectPath(g, -8, -2, 16, 13, 5); g.fill();
+    g.fillStyle = "#b45309";
+    g.fillRect(-8, 3, 16, 3);
+  }
+  // scudo sul lato opposto alla spada
   g.save();
-  g.translate(-13, 4);
+  g.translate(f === "left" ? 13 : -13, 4);
   g.fillStyle = COLORS.indigo;
   g.strokeStyle = "#312e81"; g.lineWidth = 1.5;
   g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -1461,36 +1845,68 @@ function drawPlayer(t) {
   g.beginPath(); g.arc(0, 0, 2.5, 0, Math.PI * 2); g.fill();
   g.restore();
 
-  // spada sul lato destro (si inclina verso la direzione)
-  g.save();
-  g.translate(13, 4);
-  g.rotate(player.dirX >= 0 ? 0.5 : -0.5);
-  g.strokeStyle = "#451a03"; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(0, 2); g.lineTo(0, 8); g.stroke();
-  g.fillStyle = "#e2e8f0";
-  g.fillRect(-2, -14, 4, 16);
-  g.beginPath(); g.moveTo(-2, -14); g.lineTo(0, -19); g.lineTo(2, -14); g.closePath(); g.fill();
-  g.fillStyle = "#fbbf24";
-  g.fillRect(-5, 1, 10, 3);
-  g.restore();
-
-  // testa
+  // testa: volto (giù), profilo (sinistra/destra), nuca con capelli (su)
   g.fillStyle = "#f1c27d";
   g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
   g.beginPath(); g.arc(0, -13, 10, 0, Math.PI * 2); g.fill(); g.stroke();
-  // capelli
   g.fillStyle = "#1e293b";
-  g.beginPath(); g.arc(0, -15, 10, Math.PI, Math.PI * 2); g.fill();
-  g.fillRect(-10, -15, 20, 4);
-  // occhi orientati nella direzione di marcia
-  g.fillStyle = "#0f172a";
-  g.beginPath(); g.arc(-3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
-  // sorriso
-  g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
-  g.beginPath(); g.arc(lookX, -8 + lookY, 3.2, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  if (f === "up") {
+    g.beginPath(); g.arc(0, -13, 10.5, 0, Math.PI * 2); g.fill(); // capelli su tutta la nuca
+    g.fillStyle = "#334155";
+    g.fillRect(-3, -20, 6, 12);
+  } else if (f === "left" || f === "right") {
+    const dir = f === "right" ? 1 : -1;
+    g.beginPath(); g.arc(-dir * 2, -14, 10, Math.PI * 0.55, Math.PI * 1.55); g.fill();
+    g.fillRect(dir > 0 ? -12 : 2, -15, 10, 11);
+    // occhio unico in avanti + nasino di profilo
+    g.fillStyle = "#0f172a";
+    g.beginPath(); g.arc(dir * 5, -12, 1.7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f1c27d";
+    g.beginPath(); g.moveTo(dir * 9, -12); g.lineTo(dir * 12.5, -9.5); g.lineTo(dir * 9, -8); g.closePath(); g.fill();
+  } else { // down: faccia frontale
+    const lookX = clamp(player.dirX, -1, 1) * 2.2;
+    const lookY = clamp(player.dirY, -1, 1) * 1.6;
+    g.beginPath(); g.arc(0, -15, 10, Math.PI, Math.PI * 2); g.fill();
+    g.fillRect(-10, -15, 20, 4);
+    g.fillStyle = "#0f172a";
+    g.beginPath(); g.arc(-3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(3.5 + lookX, -12 + lookY, 1.7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#92400e"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(lookX, -8 + lookY, 3.2, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  }
+}
 
+function drawPlayer(t) {
+  const g = ctx;
+  if (player.invuln > 0 && Math.floor(t * 12) % 2 === 0) g.globalAlpha = 0.35;
+
+  const bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 2) * 1.2;
+  const step = player.moving ? Math.sin(player.walkPhase) * 5 : 0;
+
+  g.save();
+  g.translate(player.x, player.y);
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.beginPath(); g.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); g.fill();
+
+  // Sprite Hyptosis della guerriera (speculare a sinistra; speculare = 4ª direzione
+  // distinta "di spalle" disegnata in procedurale). Se manca la texture: eroe
+  // procedurale completo in 4 direzioni.
+  const useSprite = texReady(CROPS.player) && player.facing !== "up";
+  if (useSprite) {
+    g.save();
+    g.translate(0, -bob);
+    if (player.facing === "left") g.scale(-1, 1);
+    g.drawImage(TEX.sprites, CROPS.player.sx, CROPS.player.sy, CROPS.player.sw, CROPS.player.sh, -27, -36, 54, 62);
+    g.restore();
+  } else {
+    g.save();
+    g.translate(0, -bob);
+    drawHeroProcedural(g, t, bob, step);
+    g.restore();
+  }
   g.restore();
+
+  drawSword(t); // spada sempre disegnata nella direzione guardata (con fendente se attacca)
   g.globalAlpha = 1;
 }
 
@@ -1508,6 +1924,8 @@ function render(t) {
   g.fillRect(0, 0, viewW, viewH);
   if (!world) return;
 
+  updateFog(); // il fog si aggiorna a ogni frame in base alla posizione del giocatore
+
   // Camera centrata sul giocatore, clampata ai bordi della mappa
   const camX = cameraAxis(player.x, viewW, MAP_W * TILE);
   const camY = cameraAxis(player.y, viewH, MAP_H * TILE);
@@ -1520,15 +1938,16 @@ function render(t) {
   const y0 = Math.max(0, Math.floor(camY / TILE));
   const y1 = Math.min(MAP_H - 1, Math.ceil((camY + viewH) / TILE));
 
-  // Pavimenti (varianti deterministiche per tile)
+  // Pavimenti: texture Hyptosis sopra la base procedurale (fallback se non caricata)
   for (let ty = y0; ty <= y1; ty++)
     for (let tx = x0; tx <= x1; tx++) {
       if (grid[ty][tx] !== "#") {
         const v = floorTiles[hash2(tx, ty) % floorTiles.length];
         g.drawImage(v, tx * TILE, ty * TILE);
+        drawCrop(CROPS.floor, tx * TILE, ty * TILE, TILE, TILE, 0.5);
       }
     }
-  // Muri (con ombra sul pavimento sottostante)
+  // Muri: texture mattoni sopra la base procedurale (fallback se non caricata)
   for (let ty = y0; ty <= y1; ty++)
     for (let tx = x0; tx <= x1; tx++) {
       if (grid[ty][tx] === "#") {
@@ -1537,6 +1956,7 @@ function render(t) {
           g.fillRect(tx * TILE, (ty + 1) * TILE - 2, TILE, 12);
         }
         g.drawImage(wallTile, tx * TILE, ty * TILE);
+        drawCrop(CROPS.wall, tx * TILE, ty * TILE, TILE, TILE, 0.55);
       }
     }
   // Porte / cancello
@@ -1546,13 +1966,40 @@ function render(t) {
       if (ch === "b" || ch === "r" || ch === "g") drawDoorTile(tx, ty, ch, t);
     }
 
-  // Oggetti
+  // Oggetti e tesori
   for (const it of world.items) if (!it.taken) drawItem(it, t);
   drawLever(t);
-  drawTrophy(t);
 
-  // Entità (slime poi giocatore)
-  for (const s of world.slimes) drawSlime(s, t);
+  // Entità (slime vivi poi malvagio): gli slime sconfitti non sono più disegnati
+  for (const s of world.slimes) if (!s.dead) drawSlime(s, t);
+  drawVillain(t);
+
+  /* ---------- Fog of war ----------
+     Dentro il raggio FOG_RADIUS: nitido. Già visitato ma fuori raggio:
+     velo scuro semi-trasparente. Mai visto: nero completo. */
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++) {
+      if (tileVisibleNow(tx, ty)) continue;
+      if (visited[ty][tx]) {
+        g.fillStyle = "rgba(2,6,16," + FOG_VISITED_ALPHA + ")";
+      } else {
+        g.fillStyle = "#000000";
+      }
+      g.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+    }
+  // Bordo morbido del raggio di luce intorno al giocatore
+  const fogGrad = g.createRadialGradient(
+    player.x, player.y, FOG_RADIUS * TILE * 0.72,
+    player.x, player.y, FOG_RADIUS * TILE
+  );
+  fogGrad.addColorStop(0, "rgba(0,0,0,0)");
+  fogGrad.addColorStop(1, "rgba(0,0,0,0.45)");
+  g.fillStyle = fogGrad;
+  g.beginPath();
+  g.arc(player.x, player.y, FOG_RADIUS * TILE, 0, Math.PI * 2);
+  g.fill();
+
+  // Giocatore (sempre sopra la nebbia: è al centro del raggio visibile)
   drawPlayer(t);
 
   // Bordo del mondo (visibile quando la vista è più grande della mappa)
@@ -1580,11 +2027,12 @@ function startGame() {
   if (isCoarsePointer) requestGameFullscreen();   // su mobile nasconde anche la barra del browser
   resetGame();
   state = "playing";
+  villainTalkT = 7; // per i primi secondi il malvagio mostra anche il fumetto
   el.startOverlay.classList.add("hidden");
   el.victoryOverlay.classList.add("hidden");
   el.pauseOverlay.classList.add("hidden");
   syncStateUI();
-  showToast("Benvenuto nel labirinto! Trova la Chiave Blu a nord-ovest. 🔑", 3400);
+  showToast("👹 " + VILLAIN_MSG, 6500);
 }
 
 function restart() {
