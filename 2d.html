@@ -1069,6 +1069,7 @@ let visited = [];      // fog of war: tile già viste almeno una volta
 let villainTalkT = 0;  // secondi residui del messaggio del malvagio all'ingresso
 let treasureInfoOpen = false; // overlay informazioni tesoro aperto: update in pausa finché è aperto
 let winPending = false;       // vittoria in attesa: si attiva dopo il 4° tesoro, si sblocca chiudendo l'overlay
+let treasureInfoOpenedAt = 0; // timestamp di apertura: ignora click residue che aprono e chiudono subito
 
 function resetGame() {
   world = buildMap();
@@ -1380,6 +1381,7 @@ function showTreasureInfo(id) {
   el.treasureInfoText.innerHTML = info.html;
   el.treasureInfoOverlay.classList.remove("hidden");
   treasureInfoOpen = true;
+  treasureInfoOpenedAt = performance.now(); // blocca click residue per 200ms
   syncStateUI();
   if (el.treasureInfoCloseBtn && el.treasureInfoCloseBtn.focus) {
     try { el.treasureInfoCloseBtn.focus({ preventScroll: true }); } catch (e) { el.treasureInfoCloseBtn.focus(); }
@@ -2372,7 +2374,10 @@ function togglePause() {
 }
 
 /* Overlay tesoro: si chiude con il pulsante Chiudi o cliccando fuori dal pannello */
-el.treasureInfoCloseBtn.addEventListener("click", closeTreasureInfo);
+el.treasureInfoCloseBtn.addEventListener("click", (e) => {
+  if (performance.now() - treasureInfoOpenedAt < 200) return; // ignora click residue dall'apertura
+  closeTreasureInfo();
+});
 
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
