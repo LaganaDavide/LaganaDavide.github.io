@@ -1070,6 +1070,7 @@ let villainTalkT = 0;  // secondi residui del messaggio del malvagio all'ingress
 let treasureInfoOpen = false; // overlay informazioni tesoro aperto: update in pausa finché è aperto
 let winPending = false;       // vittoria in attesa: si attiva dopo il 4° tesoro, si sblocca chiudendo l'overlay
 let treasureInfoOpenedAt = 0; // timestamp di apertura: ignora click residue che aprono e chiudono subito
+let ignoreNextClose = false; // se true, il prossimo click su "Chiudi" viene ignorato (protezione click simulato mobile)
 
 function resetGame() {
   world = buildMap();
@@ -1090,6 +1091,7 @@ function resetGame() {
   updateFog();
   treasureInfoOpen = false;
   winPending = false;
+  ignoreNextClose = false;
   el.treasureInfoOverlay.classList.add("hidden");
   el.touchInteract.classList.remove("ready");
   updateHUD();
@@ -1381,7 +1383,8 @@ function showTreasureInfo(id) {
   el.treasureInfoText.innerHTML = info.html;
   el.treasureInfoOverlay.classList.remove("hidden");
   treasureInfoOpen = true;
-  treasureInfoOpenedAt = performance.now(); // blocca click residue per 200ms
+  treasureInfoOpenedAt = performance.now(); // blocca click residue per 500ms
+  ignoreNextClose = true; // ignora il primo click su "Chiudi" (click simulato mobile)
   syncStateUI();
   if (el.treasureInfoCloseBtn && el.treasureInfoCloseBtn.focus) {
     try { el.treasureInfoCloseBtn.focus({ preventScroll: true }); } catch (e) { el.treasureInfoCloseBtn.focus(); }
@@ -2375,7 +2378,8 @@ function togglePause() {
 
 /* Overlay tesoro: si chiude con il pulsante Chiudi o cliccando fuori dal pannello */
 el.treasureInfoCloseBtn.addEventListener("click", (e) => {
-  if (performance.now() - treasureInfoOpenedAt < 200) return; // ignora click residue dall'apertura
+  if (ignoreNextClose) { ignoreNextClose = false; return; } // ignora click simulato mobile
+  if (performance.now() - treasureInfoOpenedAt < 500) return; // ignora click residue dall'apertura
   closeTreasureInfo();
 });
 
