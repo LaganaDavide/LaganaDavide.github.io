@@ -668,19 +668,19 @@ const TREASURE_META = {
 const TREASURE_INFO = {
   about: {
     title: "Chi sono",
-    html: "Software Engineer con oltre 5 anni di esperienza presso NTT DATA Italia.",
+    html: "Sono Davide Laganà, <strong>Software Engineer</strong> con oltre <strong>5 anni</strong> di esperienza.<br><br>Attualmente lavoro presso <strong>NTT DATA ITALIA</strong> come Software Engineer.<br><br>Il mio obiettivo è <em>scrivere codice manutenibile, pulito</em> e <em>comprensibile</em> per rendere il processo di sviluppo piacevole.",
   },
   profile: {
     title: "Profilo",
-    html: "Certificazione Microsoft Azure AZ-900<br>Università di Pisa · BSc Computer Science",
+    html: "<strong>Ruolo:</strong> Software Engineer<br><br><strong>Certificazione:</strong> Microsoft Azure AZ-900 (Microsoft)<br><br><strong>Educazione:</strong> University of Pisa · BSc Computer Science",
   },
   config: {
     title: "Skill",
-    html: "Linguaggi: C# / TypeScript / SQL<br>Framework: Angular / .NET<br>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server",
+    html: "<strong>Senior:</strong><br>Linguaggi: C# / TypeScript / SQL<br>Framework: Angular / .NET<br>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server<br><br><strong>Junior:</strong><br>Linguaggi: Python<br>Libreria: Matplotlib / Numpy<br>Strumenti: Jupyter<br><br><strong>Basic:</strong><br>Linguaggi: Java / PHP<br>Libreria: PyTorch<br>Strumenti: AWS",
   },
   contact: {
     title: "Contatti",
-    html: 'GitHub: <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">LaganaDavide</a><br>LinkedIn: <a href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">Davide Laganà</a>',
+    html: "<strong>GitHub:</strong> <a href=\"https://github.com/LaganaDavide\" target=\"_blank\" rel=\"noopener\">LaganaDavide</a><br><strong>LinkedIn:</strong> <a href=\"https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US\" target=\"_blank\" rel=\"noopener\">Davide Laganà</a>",
   },
 };
 const VILLAIN_MSG = "Per avere tutte le informazioni su Davide Laganà dovrai risolvere gli indovinelli del labirinto. Raccogli i 4 tesori: about, profile, config, contact.";
@@ -1201,7 +1201,6 @@ window.addEventListener("keydown", (e) => {
   if (PREVENT.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
-  if (e.code === "Escape" && treasureInfoOpen) { closeTreasureInfo(); return; }
   if (e.code === "KeyE") tryInteract();
   if (e.code === "Space" || e.code === "KeyZ") tryAttack();
   if (e.code === "KeyP") togglePause();
@@ -2374,9 +2373,6 @@ function togglePause() {
 
 /* Overlay tesoro: si chiude con il pulsante Chiudi o cliccando fuori dal pannello */
 el.treasureInfoCloseBtn.addEventListener("click", closeTreasureInfo);
-el.treasureInfoOverlay.addEventListener("click", (e) => {
-  if (e.target === el.treasureInfoOverlay) closeTreasureInfo();
-});
 
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
