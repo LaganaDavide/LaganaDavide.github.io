@@ -1068,6 +1068,7 @@ let bumpCooldown = 0;
 let visited = [];      // fog of war: tile già viste almeno una volta
 let villainTalkT = 0;  // secondi residui del messaggio del malvagio all'ingresso
 let treasureInfoOpen = false; // overlay informazioni tesoro aperto: update in pausa finché è aperto
+let winPending = false;       // vittoria in attesa: si attiva dopo il 4° tesoro, si sblocca chiudendo l'overlay
 
 function resetGame() {
   world = buildMap();
@@ -1085,8 +1086,9 @@ function resetGame() {
   bumpCooldown = 0;
   villainTalkT = 0;
   visited = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
-  updateFog(); // all'inizio è visibile solo il raggio intorno al punto di ingresso
+  updateFog();
   treasureInfoOpen = false;
+  winPending = false;
   el.treasureInfoOverlay.classList.add("hidden");
   el.touchInteract.classList.remove("ready");
   updateHUD();
@@ -1389,8 +1391,12 @@ function closeTreasureInfo() {
   el.treasureInfoOverlay.classList.add("hidden");
   treasureInfoOpen = false;
   syncStateUI();
-  // Al 4° tesoro la schermata di vittoria è già stata mostrata sotto questo
-  // overlay (winGame in checkPickups): chiudendo qui, la vittoria diventa visibile.
+  // Se il 4° tesoro era appena stato raccolto, ora sblocca la vittoria:
+  // l'utente ha potuto leggere l'info del tesoro prima della schermata finale.
+  if (winPending) {
+    winPending = false;
+    winGame();
+  }
 }
 
 function checkPickups() {
@@ -1411,11 +1417,14 @@ function checkPickups() {
         sfx.treasure();
         const got = treasuresGot();
         updateHUD();
-        // Invece del semplice toast: overlay con le informazioni del tesoro.
-        // Al 4° tesoro si mostra comunque anche la schermata di vittoria
-        // (sotto l'overlay, z-index minore: si vedrà chiudendo questo overlay).
+        // Mostra sempre l'overlay con le info del tesoro raccolto.
+        // Al 4° tesoro NON chiama ancora winGame(): apparirà dopo che
+        // l'utente ha chiuso questo overlay (vedi closeTreasureInfo).
         showTreasureInfo(it.id);
-        if (got >= 4) { winGame(); return; }
+        if (got >= 4) {
+          winPending = true;
+          return;
+        }
       }
       updateHUD();
     }
