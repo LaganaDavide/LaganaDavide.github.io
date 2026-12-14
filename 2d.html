@@ -182,7 +182,7 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ---------- Controlli touch: azioni a sinistra, D-pad a destra ---------- */
+    /* ---------- Controlli touch: D-pad a sinistra, azioni a destra ---------- */
     .touch-controls {
       position: absolute;
       left: 0;
@@ -203,7 +203,7 @@
     @media (pointer: coarse) { .touch-controls { display: flex; } }
     body.touch .touch-controls { display: flex; }   /* fallback per browser ibridi */
 
-    /* Colonna azioni a sinistra: spada (sopra) + E/leva (sotto) */
+    /* Colonna azioni a destra: spada (sopra) + E/leva (sotto) */
     .touch-left {
       display: flex;
       flex-direction: column;
@@ -253,7 +253,7 @@
       border-color: var(--sky);
     }
 
-    /* Pulsanti azione rotondi (E / leva e spada), a sinistra */
+    /* Pulsanti azione rotondi (E / leva e spada), a destra */
     #touchInteract, #touchAttack {
       width: 72px; height: 72px;
       border-radius: 50%;
@@ -507,7 +507,7 @@
           <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
         </p>
         <p class="keys-hint hint-touch">
-          D-pad a destra per muoverti, ⚔ spada ed E leva a sinistra.<br>
+          D-pad a sinistra per muoverti, ⚔ spada ed E leva a destra.<br>
           Attenzione agli slime! ⏸ in alto a destra mette in pausa.
         </p>
         <div class="actions">
@@ -588,8 +588,15 @@
       </div>
     </div>
 
-    <!-- Controlli touch: spada + azione a sinistra, D-pad in basso a destra -->
+    <!-- Controlli touch: D-pad in basso a sinistra, spada + azione a destra -->
     <div class="touch-controls" id="touchControls">
+      <div class="dpad" aria-label="D-pad di movimento">
+        <button type="button" class="touch-btn up" data-key="ArrowUp" aria-label="Su">↑</button>
+        <button type="button" class="touch-btn left" data-key="ArrowLeft" aria-label="Sinistra">←</button>
+        <span class="dpad-center" aria-hidden="true">●</span>
+        <button type="button" class="touch-btn right" data-key="ArrowRight" aria-label="Destra">→</button>
+        <button type="button" class="touch-btn down" data-key="ArrowDown" aria-label="Giù">↓</button>
+      </div>
       <div class="touch-left">
         <button type="button" class="touch-btn" id="touchAttack" aria-label="Attacca con la spada (Spazio)">
           <span class="key">⚔</span><span>Spada</span>
@@ -597,13 +604,6 @@
         <button type="button" class="touch-btn" id="touchInteract" aria-label="Interagisci (leva)">
           <span class="key">E</span><span>Leva</span>
         </button>
-      </div>
-      <div class="dpad" aria-label="D-pad di movimento">
-        <button type="button" class="touch-btn up" data-key="ArrowUp" aria-label="Su">↑</button>
-        <button type="button" class="touch-btn left" data-key="ArrowLeft" aria-label="Sinistra">←</button>
-        <span class="dpad-center" aria-hidden="true">●</span>
-        <button type="button" class="touch-btn right" data-key="ArrowRight" aria-label="Destra">→</button>
-        <button type="button" class="touch-btn down" data-key="ArrowDown" aria-label="Giù">↓</button>
       </div>
     </div>
   </div>
