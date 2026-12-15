@@ -1204,6 +1204,11 @@ window.addEventListener("keydown", (e) => {
   if (PREVENT.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
+  if (treasureInfoOpen && (e.code === "Escape" || e.code === "Enter" || e.code === "NumpadEnter")) {
+    e.preventDefault(); // blocca l'attivazione nativa del pulsante "Chiudi" (che ha il focus)
+    closeTreasureInfo();
+    return;
+  }
   if (e.code === "KeyE") tryInteract();
   if (e.code === "Space" || e.code === "KeyZ") tryAttack();
   if (e.code === "KeyP") togglePause();
@@ -1374,7 +1379,7 @@ function tryOpenTouchedDoors() {
 
 /* Overlay con le informazioni rivelate dal tesoro appena raccolto.
    Finché è aperto il gioco resta fermo (vedi loop principale); si chiude
-   con il pulsante Chiudi, cliccando fuori dal pannello o con Esc. */
+   con il pulsante Chiudi, con Invio o con Esc. */
 function showTreasureInfo(id) {
   const info = TREASURE_INFO[id];
   if (!info) return;
@@ -2376,7 +2381,7 @@ function togglePause() {
   syncStateUI();
 }
 
-/* Overlay tesoro: si chiude con il pulsante Chiudi o cliccando fuori dal pannello */
+/* Overlay tesoro: si chiude con il pulsante Chiudi, Invio o Esc */
 el.treasureInfoCloseBtn.addEventListener("click", (e) => {
   if (ignoreNextClose) { ignoreNextClose = false; return; } // ignora click simulato mobile
   if (performance.now() - treasureInfoOpenedAt < 500) return; // ignora click residue dall'apertura
