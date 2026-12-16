@@ -457,12 +457,57 @@
       .profile-grid { margin-top: 8px; }
       .profile-grid .cell { padding: 6px 9px; }
     }
+
+    /* ---------- Schermata di morte ---------- */
+    .overlay-death {
+      background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.55) 0%, rgba(2, 6, 23, 0.88) 78%);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+    .panel-death {
+      max-width: min(92vw, 680px);
+      background: rgba(2, 6, 23, 0.78);
+      border-color: rgba(239, 68, 68, 0.5);
+      box-shadow: 0 0 70px -12px rgba(239, 68, 68, 0.4), 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+    .death-title {
+      margin: 4px 0 10px;
+      font-size: clamp(2.6rem, 12vw, 6rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: #ef4444;
+      text-shadow: 0 0 14px rgba(239, 68, 68, 0.75), 0 0 44px rgba(239, 68, 68, 0.4), 0 2px 0 rgba(0, 0, 0, 0.6);
+      animation: deathIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+                 deathPulse 1.8s ease-in-out 0.5s infinite;
+    }
+    @keyframes deathIn {
+      from { transform: scale(1.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes deathPulse {
+      0%, 100% { text-shadow: 0 0 14px rgba(239, 68, 68, 0.75), 0 0 44px rgba(239, 68, 68, 0.4), 0 2px 0 rgba(0, 0, 0, 0.6); }
+      50% { text-shadow: 0 0 24px rgba(239, 68, 68, 0.95), 0 0 66px rgba(239, 68, 68, 0.55), 0 2px 0 rgba(0, 0, 0, 0.6); }
+    }
+    .btn.danger { background: #ef4444; color: #fff; }
+    .btn.danger:hover { background: #f87171; }
+    .death-hint { color: var(--sky); font-size: 0.8rem; margin: 10px 0 0; }
+    /* Micro screen-shake al momento della morte */
+    @keyframes stageShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 4px); }
+      40% { transform: translate(6px, -5px); }
+      60% { transform: translate(-5px, 3px); }
+      80% { transform: translate(4px, -2px); }
+    }
+    .stage-wrap.shake { animation: stageShake 0.35s linear; }
   </style>
 </head>
 <body>
 
   <div class="stage-wrap" id="stageWrap">
-    <canvas id="game" aria-label="Gioco 2D top-down stile Zelda: esplora il labirinto al buio, raccogli i 4 tesori (about, profile, config, contact) e sconfiggi gli slime con la spada"></canvas>
+    <canvas id="game" aria-label="Gioco 2D top-down stile Zelda: esplora il labirinto al buio, raccogli i 4 tesori (about, profile, config, contact) e sconfiggi gli slime con la spada: se ti toccano, muori"></canvas>
 
     <!-- HUD superiore sinistro: home discreta + obiettivo compatto -->
     <div class="hud hud-left">
@@ -504,11 +549,11 @@
         </div>
         <p class="keys-hint hint-keyboard">
           Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>Spazio</kbd>/<kbd>Z</kbd> spada · <kbd>E</kbd> leva<br>
-          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attenzione agli slime!
+          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attento: uno slime che ti tocca ti uccide sul colpo!
         </p>
         <p class="keys-hint hint-touch">
           D-pad a sinistra per muoverti, ⚔ spada ed E leva a destra.<br>
-          Attenzione agli slime! ⏸ in alto a destra mette in pausa.
+          Attento: uno slime che ti tocca ti uccide sul colpo! ⏸ in alto a destra mette in pausa.
         </p>
         <div class="actions">
           <button type="button" class="btn" id="startBtn">▶ Inizia l'avventura</button>
@@ -526,6 +571,19 @@
           <button type="button" class="btn" id="resumeBtn">▶ Riprendi</button>
           <a href="index.html" class="btn ghost">← Home</a>
         </div>
+      </div>
+    </div>
+
+    <!-- Schermata di morte: scritta rossa gigante -->
+    <div class="overlay overlay-death hidden" id="deathOverlay" role="alertdialog" aria-modal="true" aria-labelledby="deathTitle">
+      <div class="panel panel-death">
+        <h1 class="death-title" id="deathTitle">SEI MORTO</h1>
+        <p>Uno slime ti ha sopraffatto. Il labirinto non perdona...</p>
+        <div class="actions">
+          <button type="button" class="btn danger" id="deathRetryBtn">↺ Riprova</button>
+          <a href="index.html" class="btn ghost">← Home</a>
+        </div>
+        <p class="death-hint">Premi <kbd>R</kbd> o tocca ovunque per riprovare</p>
       </div>
     </div>
 
@@ -699,6 +757,9 @@ const el = {
   toast: document.getElementById("toast"),
   startOverlay: document.getElementById("startOverlay"),
   pauseOverlay: document.getElementById("pauseOverlay"),
+  deathOverlay: document.getElementById("deathOverlay"),
+  deathRetryBtn: document.getElementById("deathRetryBtn"),
+  stageWrap: document.getElementById("stageWrap"),
   victoryOverlay: document.getElementById("victoryOverlay"),
   treasureInfoOverlay: document.getElementById("treasureInfoOverlay"),
   treasureInfoEyebrow: document.getElementById("treasureInfoEyebrow"),
@@ -1058,7 +1119,8 @@ function tileAt(tx, ty) {
 function isSolidChar(ch) { return ch === "#" || ch === "b" || ch === "r" || ch === "g"; }
 
 /* ---------------- Stato del gioco ---------------- */
-let state = "ready"; // ready | playing | paused | won
+let state = "ready"; // ready | playing | paused | won | dead
+let deathAt = 0; // timestamp della morte: blocca i riavvii accidentali per 0.6s
 let world = null;
 let player = null;
 let flags = null;
@@ -1190,6 +1252,7 @@ const sfx = {
   lever: () => { beep(300, 0.08, "square"); beep(660, 0.16, "square", 0.09); },
   bump: () => beep(140, 0.12, "square"),
   hurt: () => beep(200, 0.2, "sawtooth", 0, 90),
+  dead: () => { beep(280, 0.35, "sawtooth", 0, 60); beep(140, 0.5, "square", 0.12, 45); },
   swing: () => beep(700, 0.14, "sawtooth", 0, 180),
   hit: () => { beep(320, 0.08, "square"); beep(180, 0.16, "sawtooth", 0.05, 90); },
   treasure: () => [659, 880, 1109, 1319].forEach((f, i) => beep(f, 0.22, "triangle", i * 0.09)),
@@ -1212,7 +1275,15 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE") tryInteract();
   if (e.code === "Space" || e.code === "KeyZ") tryAttack();
   if (e.code === "KeyP") togglePause();
-  if (e.code === "KeyR" && (state === "playing" || state === "won" || state === "paused")) restart();
+  // Morte: anche Invio/Spazio riavviano (dopo 0.6s per evitare input accidentali)
+  if (state === "dead" && (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space")) {
+    if (performance.now() - deathAt > 600) restart();
+    return;
+  }
+  if (e.code === "KeyR") {
+    if (["playing", "won", "paused"].includes(state)) restart();
+    else if (state === "dead" && performance.now() - deathAt > 600) restart();
+  }
 });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 window.addEventListener("blur", () => {
@@ -1517,26 +1588,30 @@ function movePlayer(dt) {
 function slimePos(s) {
   return s.axis === "x" ? { x: s.pos, y: s.fixed } : { x: s.fixed, y: s.pos };
 }
+/* Contatto con uno slime: morte istantanea, scritta rossa gigante "SEI MORTO" */
+function killPlayer() {
+  if (state !== "playing") return;
+  state = "dead";
+  deathAt = performance.now();
+  sfx.dead();
+  el.stageWrap.classList.add("shake");
+  setTimeout(() => el.stageWrap.classList.remove("shake"), 400);
+  el.deathOverlay.classList.remove("hidden");
+  syncStateUI();
+}
 function updateSlimes(dt) {
   for (const s of world.slimes) {
     if (s.dead) continue; // sconfitto con la spada: rimosso
     s.pos += s.dir * s.speed * dt;
     if (s.pos > s.max) { s.pos = s.max; s.dir = -1; }
     if (s.pos < s.min) { s.pos = s.min; s.dir = 1; }
-    // Contatto con il giocatore: piccolo spintone + invulnerabilità breve
-    if (player.invuln <= 0) {
-      const p = slimePos(s);
-      const dx = player.x - p.x, dy = player.y - p.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 32 && d > 0) {
-        const push = 30;
-        const px = player.x + (dx / d) * push;
-        const py = player.y + (dy / d) * push;
-        if (!collidesAt(px, py).length) { player.x = px; player.y = py; }
-        player.invuln = 1.2;
-        sfx.hurt();
-        showToast("🟢 Ouch! Lo slime ti ha spinto indietro. Colpiscilo con la spada (Spazio/Z).");
-      }
+    // Contatto con il giocatore: MORTE ISTANTANEA (salvo grace period post-avvio)
+    const p = slimePos(s);
+    const dx = player.x - p.x;
+    const dy = player.y - p.y;
+    if (player.invuln <= 0 && Math.hypot(dx, dy) < 26) {
+      killPlayer();
+      return;
     }
   }
 }
@@ -2355,10 +2430,12 @@ function startGame() {
   resizeGame();
   if (isCoarsePointer) requestGameFullscreen();   // su mobile nasconde anche la barra del browser
   resetGame();
+  player.invuln = 1.5; // grace period: non si muore istantaneamente al (ri)avvio
   state = "playing";
   villainTalkT = 7; // per i primi secondi il malvagio mostra anche il fumetto
   el.startOverlay.classList.add("hidden");
   el.victoryOverlay.classList.add("hidden");
+  el.deathOverlay.classList.add("hidden");
   el.pauseOverlay.classList.add("hidden");
   el.treasureInfoOverlay.classList.add("hidden"); // resetGame ha già azzerato treasureInfoOpen
   syncStateUI();
@@ -2393,6 +2470,14 @@ document.getElementById("againBtn").addEventListener("click", startGame);
 document.getElementById("resumeBtn").addEventListener("click", togglePause);
 document.getElementById("restartBtn").addEventListener("click", () => {
   if (state !== "ready") startGame();
+});
+el.deathRetryBtn.addEventListener("click", () => startGame());
+
+// Tap ovunque sulla schermata di morte per ricominciare (mai nei 0.6s successivi, e non sui pulsanti/link)
+el.deathOverlay.addEventListener("click", (e) => {
+  if (e.target.closest("button, a")) return;
+  if (performance.now() - deathAt < 600) return;
+  restart();
 });
 el.pauseBtn.addEventListener("click", () => { initAudio(); togglePause(); });
 el.soundBtn.addEventListener("click", () => {
