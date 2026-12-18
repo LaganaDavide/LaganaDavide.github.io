@@ -19,7 +19,7 @@
     "senior": {
       "languages": "C# / TypeScript / SQL",
       "framework": "Angular / .NET",
-      "tools": "Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server"
+      "tools": "Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server / Opencode"
     },
     "junior": {
       "languages": "Python",
