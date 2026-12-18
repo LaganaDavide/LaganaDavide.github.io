@@ -1,4 +1,61 @@
-document.addEventListener('DOMContentLoaded', function() {
+// Personal info comes from profile.json (single source of truth, shared
+// with world-3d.html, 2d.html and index.html). The DOM is populated before
+// the event wiring below runs, so dynamically created elements (skill
+// buttons/boxes) are handled like the static ones.
+async function loadProfile() {
+  const res = await fetch('profile.json');
+  if (!res.ok) throw new Error('Impossibile caricare profile.json: ' + res.status);
+  return res.json();
+}
+
+const esc = (s) =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function populateClassic(P) {
+  const EN = P.en;
+
+  document.title = `${P.name} ${EN.heroTitle} ${EN.heroTitleAccent} Portfolio`;
+  document.getElementById('siteLogo').textContent = P.name;
+  document.getElementById('heroTitle').innerHTML =
+    `${esc(EN.heroTitle)} <span>${esc(EN.heroTitleAccent)}</span>`;
+  document.getElementById('heroGoal').innerHTML = EN.goal;
+  document.getElementById('socialGithub').href = P.github.url;
+  document.getElementById('socialLinkedin').href = P.linkedin.url;
+
+  const termLines = [
+    ['whoami', P.name],
+    ['work --current', P.employer],
+    ['certifications', EN.certification],
+    ['education', EN.education],
+  ];
+  document.getElementById('terminalWhoami').innerHTML = termLines
+    .map(([cmd, out]) =>
+      `<span class="terminal-prompt">$</span> <span class="terminal-cmd">${esc(cmd)}</span>\n` +
+      `<span class="terminal-output">${esc(out)}</span>`)
+    .join('\n');
+  document.getElementById('profileImg').src = P.avatar;
+
+  document.getElementById('skillsIntro').innerHTML = EN.about;
+
+  const levels = Object.keys(P.skills);
+  document.getElementById('skillsLevels').innerHTML = levels
+    .map((lvl, i) =>
+      `<button class="skills-level-btn${i ? '' : ' active'}" data-level="${lvl}">${esc(P.levels[lvl])}</button>`)
+    .join('\n      ');
+  document.getElementById('skillsRows').innerHTML = levels
+    .map((lvl, i) => {
+      const boxes = Object.entries(P.skills[lvl])
+        .map(([key, value]) =>
+          `<div class="skill-box"><h3>${esc(EN.categories[key])}</h3><p>${esc(value)}</p></div>`)
+        .join('\n        ');
+      return `<div class="skills-row" data-level="${lvl}"${i ? ' style="display:none;"' : ''}>\n        ${boxes}\n      </div>`;
+    })
+    .join('\n    ');
+}
+
+document.addEventListener('DOMContentLoaded', async function() {
+  populateClassic(await loadProfile());
+
   // Mobile navigation (hamburger menu)
   const navToggle = document.getElementById('navToggle');
   const navMenu = document.getElementById('navMenu');

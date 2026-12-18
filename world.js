@@ -1,6 +1,8 @@
 // Main entry for the 3D portfolio world.
 import * as THREE from 'three';
-import { PANELS } from './world-data.js';
+import { PANELS, PROFILE } from './world-data.js';
+
+document.title = `${PROFILE.name} | 3D World`;
 import {
   createGround, createBuildings, createMonument,
   colliders, triggers

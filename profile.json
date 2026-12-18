@@ -1,0 +1,79 @@
+{
+  "name": "Davide Laganà",
+  "avatar": "./assets/avatar.jpg",
+  "github": {
+    "url": "https://github.com/LaganaDavide",
+    "handle": "LaganaDavide"
+  },
+  "linkedin": {
+    "url": "https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US",
+    "label": "Davide Laganà"
+  },
+  "employer": "NTT DATA ITALIA - Software Engineer",
+  "levels": {
+    "senior": "Senior",
+    "junior": "Junior",
+    "basic": "Basic"
+  },
+  "skills": {
+    "senior": {
+      "languages": "C# / TypeScript / SQL",
+      "framework": "Angular / .NET",
+      "tools": "Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server"
+    },
+    "junior": {
+      "languages": "Python",
+      "library": "Matplotlib / Numpy",
+      "tools": "Jupyter"
+    },
+    "basic": {
+      "languages": "Java / PHP",
+      "library": "PyTorch",
+      "tools": "AWS"
+    }
+  },
+  "en": {
+    "heroTitle": "Full-stack",
+    "heroTitleAccent": "Developer",
+    "jobTitle": "Software Engineer",
+    "about": "Hello! I'm <strong>Davide</strong>, I'm a <strong>software engineer</strong>.<br>More than <strong>5 years</strong> experience.",
+    "certification": "Certified Azure Developer AZ-900 (Microsoft)",
+    "education": "University of Pisa - BSc Computer Science",
+    "goal": "My goal is to <em>write maintainable, clean</em>, and <em>understandable code</em> to make the development process enjoyable.",
+    "categories": {
+      "languages": "Languages",
+      "framework": "Framework",
+      "library": "Library",
+      "tools": "Tools"
+    }
+  },
+  "it": {
+    "jobTitle": "Software Engineer",
+    "company": "NTT DATA Italia",
+    "work": "Attualmente lavoro presso <strong>NTT DATA ITALIA</strong> come Software Engineer.",
+    "villainMsgLines": [
+      "Per avere tutte le informazioni su",
+      "Davide Laganà dovrai risolvere gli",
+      "indovinelli del labirinto. Raccogli i",
+      "4 tesori: about, profile, config, contact."
+    ],
+    "about": "Sono <strong>Davide Laganà</strong>, <strong>Software Engineer</strong> con oltre <strong>5 anni</strong> di esperienza.",
+    "experience": "Oltre 5 anni",
+    "certification": "Microsoft Azure AZ-900",
+    "education": "Università di Pisa",
+    "degree": "BSc Computer Science",
+    "goal": "Il mio obiettivo è <em>scrivere codice manutenibile, pulito</em> e <em>comprensibile</em> per rendere il processo di sviluppo piacevole.",
+    "categories": {
+      "languages": "Linguaggi",
+      "framework": "Framework",
+      "library": "Libreria",
+      "tools": "Strumenti"
+    },
+    "treasureTitles": {
+      "about": "Chi sono",
+      "profile": "Profilo",
+      "config": "Skill",
+      "contact": "Contatti"
+    }
+  }
+}

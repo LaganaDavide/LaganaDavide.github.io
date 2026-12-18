@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Davide Laganà | Terminal</title>
+  <title>Portfolio Terminal</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -176,8 +176,8 @@
 <body>
   <div class="monitor">
     <div class="brand">
-      <h1>DAVIDE LAGANÀ<span class="cursor"></span></h1>
-      <p>SOFTWARE ENGINEER · PORTFOLIO TERMINAL</p>
+      <h1><span id="brandName"></span><span class="cursor"></span></h1>
+      <p id="brandSubtitle"></p>
     </div>
 
     <nav class="menu">
@@ -198,9 +198,26 @@
     <hr class="divider">
 
     <footer>
-      &copy; 2026 DAVIDE LAGANÀ &nbsp;·&nbsp;
-      <a href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GITHUB</a>
+      <span id="footerCopy"></span> &nbsp;·&nbsp;
+      <a id="footerGithub" href="#" target="_blank" rel="noopener">GITHUB</a>
     </footer>
   </div>
+
+  <script>
+    // Dati profilo da profile.json (unica fonte di verità, condivisa con
+    // classic.html, world-3d.html e 2d.html).
+    (async () => {
+      const res = await fetch("profile.json");
+      if (!res.ok) throw new Error("Impossibile caricare profile.json: " + res.status);
+      const P = await res.json();
+      document.title = `${P.name} | Terminal`;
+      document.getElementById("brandName").textContent = P.name;
+      document.getElementById("brandSubtitle").textContent =
+        `${P.it.jobTitle.toUpperCase()} · PORTFOLIO TERMINAL`;
+      document.getElementById("footerGithub").href = P.github.url;
+      document.getElementById("footerCopy").innerHTML =
+        `&copy; ${new Date().getFullYear()} ${P.name}`;
+    })().catch((err) => console.error(err));
+  </script>
 </body>
 </html>

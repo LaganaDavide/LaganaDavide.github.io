@@ -5,7 +5,7 @@
   <!-- viewport mobile: niente zoom accidentale, ritagli coperti dalle safe-area -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
-  <title>Davide Laganà | Versione 2D — Il Labirinto</title>
+  <title>Il Labirinto</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -538,7 +538,7 @@
     <!-- Schermata iniziale (overlay sobrio, non copre tutto) -->
     <div class="overlay" id="startOverlay">
       <div class="panel">
-        <p class="eyebrow">Davide Laganà · Versione 2D</p>
+        <p class="eyebrow" id="startEyebrow"></p>
         <h2>Il Labirinto</h2>
         <p>Entri dal sud, al buio: esplora con la luce intorno a te, apri le porte con chiavi, leva e spada e raccogli i 4 tesori.</p>
         <div class="chain">
@@ -594,38 +594,13 @@
         <h2>Tutti i tesori raccolti!</h2>
         <p>Hai raccolto about, profile, config e contact: hai completato il labirinto. Ecco chi sei:</p>
 
-        <div class="profile-grid">
-          <div class="cell wide">
-            <div class="label">Ruolo</div>
-            <div class="value">Software Engineer <small>· NTT DATA Italia</small></div>
-          </div>
-          <div class="cell">
-            <div class="label">Esperienza</div>
-            <div class="value">Oltre 5 anni</div>
-          </div>
-          <div class="cell">
-            <div class="label">Certificazione</div>
-            <div class="value">Microsoft Azure AZ-900</div>
-          </div>
-          <div class="cell wide">
-            <div class="label">Skill</div>
-            <div class="value">
-              Linguaggi: C# / TypeScript / SQL<br>
-              Framework: Angular / .NET<br>
-              <small>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server</small>
-            </div>
-          </div>
-          <div class="cell wide">
-            <div class="label">Educazione</div>
-            <div class="value">Università di Pisa <small>· BSc Computer Science</small></div>
-          </div>
-        </div>
+        <div class="profile-grid" id="profileGrid"></div>
 
         <p class="win-stats">Tempo: <strong id="finalTime">0:00</strong> · Gemme raccolte: <strong id="finalGems">0</strong> · Tesori: <strong id="finalTreasures">4/4</strong></p>
 
         <div class="actions">
-          <a class="btn" href="https://github.com/LaganaDavide" target="_blank" rel="noopener">GitHub</a>
-          <a class="btn indigo" href="https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" id="winGithub" href="#" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn indigo" id="winLinkedin" href="#" target="_blank" rel="noopener">LinkedIn</a>
         </div>
         <div class="actions">
           <button type="button" class="btn ghost" id="againBtn">↺ Gioca ancora</button>
@@ -721,27 +696,13 @@ const TREASURE_META = {
   config:  { emoji: "⚙️", color: "#fbbf24" },
   contact: { emoji: "✉️", color: "#34d399" },
 };
-/* Informazioni su Davide Laganà rivelate da ciascun tesoro quando viene raccolto:
-   il titolo dell'overlay è "Tesoro <id> — <title>" (es. "Tesoro about — Chi sono") */
-const TREASURE_INFO = {
-  about: {
-    title: "Chi sono",
-    html: "Sono Davide Laganà, <strong>Software Engineer</strong> con oltre <strong>5 anni</strong> di esperienza.<br><br>Attualmente lavoro presso <strong>NTT DATA ITALIA</strong> come Software Engineer.<br><br>Il mio obiettivo è <em>scrivere codice manutenibile, pulito</em> e <em>comprensibile</em> per rendere il processo di sviluppo piacevole.",
-  },
-  profile: {
-    title: "Profilo",
-    html: "<strong>Ruolo:</strong> Software Engineer<br><br><strong>Certificazione:</strong> Microsoft Azure AZ-900 (Microsoft)<br><br><strong>Educazione:</strong> University of Pisa · BSc Computer Science",
-  },
-  config: {
-    title: "Skill",
-    html: "<strong>Senior:</strong><br>Linguaggi: C# / TypeScript / SQL<br>Framework: Angular / .NET<br>Strumenti: Azure / Git / Copilot / Visual Studio / Visual Studio Code / Microsoft SQL Server<br><br><strong>Junior:</strong><br>Linguaggi: Python<br>Libreria: Matplotlib / Numpy<br>Strumenti: Jupyter<br><br><strong>Basic:</strong><br>Linguaggi: Java / PHP<br>Libreria: PyTorch<br>Strumenti: AWS",
-  },
-  contact: {
-    title: "Contatti",
-    html: "<strong>GitHub:</strong> <a href=\"https://github.com/LaganaDavide\" target=\"_blank\" rel=\"noopener\">LaganaDavide</a><br><strong>LinkedIn:</strong> <a href=\"https://www.linkedin.com/in/davide-lagan%C3%A0-16789814a/?locale=en_US\" target=\"_blank\" rel=\"noopener\">Davide Laganà</a>",
-  },
-};
-const VILLAIN_MSG = "Per avere tutte le informazioni su Davide Laganà dovrai risolvere gli indovinelli del labirinto. Raccogli i 4 tesori: about, profile, config, contact.";
+/* Informazioni su Davide rivelate da ciascun tesoro quando viene raccolto:
+   il titolo dell'overlay è "Tesoro <id> — <title>" (es. "Tesoro about — Chi sono").
+   Tutti i dati provengono da profile.json (unica fonte di verità, condivisa
+   con classic.html, world-3d.html e index.html) e vengono inseriti da loadProfile(). */
+let TREASURE_INFO = {};
+let VILLAIN_MSG = "";
+let villainBubbleLines = [];
 
 /* ---------------- Elementi DOM ---------------- */
 const canvas = document.getElementById("game");
@@ -1974,12 +1935,8 @@ function drawVillain(t) {
 function drawVillainBubble(t) {
   const g = ctx;
   const V = world.villain;
-  const lines = [
-    "Per avere tutte le informazioni su",
-    "Davide Laganà dovrai risolvere gli",
-    "indovinelli del labirinto. Raccogli i",
-    "4 tesori: about, profile, config, contact.",
-  ];
+  const lines = villainBubbleLines; // righe dal profile.json (vedi loadProfile)
+  if (!lines.length) return; // profilo non ancora caricato: nessun fumetto
   g.save();
   g.font = "600 12px system-ui, sans-serif";
   const bw = 296, bh = lines.length * 16 + 14;
@@ -2503,6 +2460,55 @@ resizeGame();
 resetGame();
 syncStateUI();
 requestAnimationFrame(loop);
+
+/* ---------------- Dati profilo da profile.json ----------------
+   Unica fonte di verità condivisa con classic.html, world-3d.html e
+   index.html. Il fetch parte subito e completa ben prima che il gioco
+   possa essere avviato (serve il click su "Inizia l'avventura"). */
+async function loadProfile() {
+  const res = await fetch("profile.json");
+  if (!res.ok) throw new Error("Impossibile caricare profile.json: " + res.status);
+  const P = await res.json();
+  const IT = P.it;
+  const C = IT.categories;
+
+  document.title = `${P.name} | Versione 2D — Il Labirinto`;
+  document.getElementById("startEyebrow").textContent = `${P.name} · Versione 2D`;
+  document.getElementById("winGithub").href = P.github.url;
+  document.getElementById("winLinkedin").href = P.linkedin.url;
+
+  // Griglia profilo della schermata di vittoria
+  const sk = P.skills.senior;
+  const cells = [
+    { label: "Ruolo", value: `${IT.jobTitle} <small>· ${IT.company}</small>`, wide: true },
+    { label: "Esperienza", value: IT.experience },
+    { label: "Certificazione", value: IT.certification },
+    { label: "Skill", value: `${C.languages}: ${sk.languages}<br>${C.framework}: ${sk.framework}<br><small>${C.tools}: ${sk.tools}</small>`, wide: true },
+    { label: "Educazione", value: `${IT.education} <small>· ${IT.degree}</small>`, wide: true },
+  ];
+  document.getElementById("profileGrid").innerHTML = cells
+    .map((c) => `<div class="cell${c.wide ? " wide" : ""}"><div class="label">${c.label}</div><div class="value">${c.value}</div></div>`)
+    .join("\n          ");
+
+  // Informazioni rivelate da ciascun tesoro quando viene raccolto
+  const skillsBlock = (lvl) =>
+    Object.entries(P.skills[lvl]).map(([k, v]) => `${C[k]}: ${v}`).join("<br>");
+  const T = IT.treasureTitles;
+  TREASURE_INFO = {
+    about:   { title: T.about,   html: `${IT.about}<br><br>${IT.work}<br><br>${IT.goal}` },
+    profile: { title: T.profile, html: `<strong>Ruolo:</strong> ${IT.jobTitle}<br><br><strong>Certificazione:</strong> ${IT.certification}<br><br><strong>Educazione:</strong> ${IT.education} · ${IT.degree}` },
+    config:  { title: T.config,  html: ["senior", "junior", "basic"]
+                 .map((lvl) => `<strong>${P.levels[lvl]}:</strong><br>${skillsBlock(lvl)}`).join("<br><br>") },
+    contact: { title: T.contact, html: `<strong>GitHub:</strong> <a href="${P.github.url}" target="_blank" rel="noopener">${P.github.handle}</a><br><strong>LinkedIn:</strong> <a href="${P.linkedin.url}" target="_blank" rel="noopener">${P.linkedin.label}</a>` },
+  };
+
+  // Messaggio del malvagio: toast all'avvio + fumetto sopra il nemico.
+  // Le righe del fumetto sono già spezzate nel JSON (layout originale).
+  VILLAIN_MSG = IT.villainMsgLines.join(" ");
+  villainBubbleLines = IT.villainMsgLines;
+}
+
+loadProfile().catch((err) => console.error(err));
 </script>
 </body>
 </html>
