@@ -646,7 +646,7 @@
 /* =====================================================================
    IL LABIRINTO DI DAVIDE — gioco 2D top-down in stile Zelda (singolo file)
    - Canvas a schermo intero: dimensioni = finestra (innerWidth/innerHeight),
-     con supporto DPR; la camera segue il giocatore sulla mappa 30x20 tile
+     con supporto DPR; la camera segue il giocatore sulla mappa 44x30 tile
    - Texture Hyptosis (terreno/muri/porte/tesori) e personaggi LPC da
      asset2d/lpc_entry/png/ caricate con new Image() (con fallback
      procedurale Canvas API per ogni elemento se un'immagine non carica)
@@ -669,7 +669,7 @@
 
 /* ---------------- Costanti ---------------- */
 const TILE = 48;              // dimensione di una tile in pixel (unità mondo)
-const MAP_W = 30, MAP_H = 20;
+const MAP_W = 44, MAP_H = 30;
 const PLAYER_SPEED = 215;     // pixel/secondo
 const PLAYER_HW = 13;         // semi-larghezza hitbox giocatore
 const PLAYER_HH = 11;         // semi-altezza hitbox giocatore
@@ -990,10 +990,10 @@ const wallTile = makeWallTile(7);
    giocatore si trova il personaggio malvagio che spiega l'obiettivo.
    Catena degli enigmi (le porte si aprono con chiave, leva o con la spada):
    ingresso sud -> stanza nord-ovest (Chiave Blu + tesoro about) ->
-   corridoio centrale (Porta Blu) -> stanza della leva a nord
+   corridoio centrale (Porta Blu) -> corridoio nord -> stanza della leva
    (tesoro profile) -> cancello sud-est -> stanza Chiave Rossa
-   (tesoro config) -> corridoio est (Porta Rossa) -> stanza a nord-est
-   (tesoro contact). Raccogliendo tutti e 4 i tesori si vince. */
+   (tesoro config) -> raccordo est -> corridoio est (Porta Rossa) ->
+   stanza a nord-est (tesoro contact). Raccogliendo tutti e 4 i tesori si vince. */
 let grid = [];
 
 function buildMap() {
@@ -1006,39 +1006,37 @@ function buildMap() {
   const setTile = (x, y, ch) => { grid[y][x] = ch; };
 
   // --- Stanze ---
-  carveRect(1, 14, 6, 4);    // stanza sud-ovest (raggiungibile dall'ingresso)
-  carveRect(1, 2, 6, 4);     // stanza nord-ovest: Chiave Blu + tesoro about
-  carveRect(14, 2, 6, 4);    // stanza della leva (nord, centro) + tesoro profile
-  carveRect(21, 2, 3, 4);    // deposito con gemme (nord-est, separato da muro x=20)
-  carveRect(19, 14, 6, 4);   // stanza della Chiave Rossa (sud-est) + tesoro config
-  carveRect(25, 2, 4, 4);    // stanza nord-est: tesoro contact
+  carveRect(1, 22, 8, 6);    // stanza sud-ovest (raggiungibile dall'ingresso)
+  carveRect(1, 2, 8, 6);     // stanza nord-ovest: Chiave Blu + tesoro about
+  carveRect(19, 2, 8, 6);    // stanza della leva (nord, centro) + tesoro profile
+  carveRect(31, 2, 5, 6);    // deposito con gemme (nord-est, separato dalla stanza della leva)
+  carveRect(29, 22, 8, 6);   // stanza della Chiave Rossa (sud-est) + tesoro config
+  carveRect(38, 2, 5, 6);    // stanza nord-est: tesoro contact
 
   // --- Corridoi ---
-  carveRect(2, 6, 2, 8);     // corridoio ovest: sud-ovest <-> nord-ovest
-  carveRect(7, 15, 5, 2);    // corridoio sud: sud-ovest -> corridoio centrale
-  carveRect(10, 7, 2, 10);   // corridoio centrale verticale (qui sta la Porta Blu)
-  carveRect(7, 9, 2, 6);     // vicolo cieco con gemme (muro x=9: nessun bypass col corridoio centrale)
-  carveRect(10, 7, 11, 2);   // corridoio nord: centrale -> leva / cancello
-  carveRect(16, 6, 2, 1);    // collegamento stanza leva <-> corridoio nord
-  carveRect(21, 6, 3, 3);    // collegamento deposito <-> corridoio nord
-  carveRect(19, 9, 2, 8);    // corridoio sud-est verso Chiave Rossa (qui sta il cancello)
-  carveRect(25, 15, 3, 2);   // raccordo stanza Rossa -> corridoio del tesoro contact
-  carveRect(26, 6, 2, 9);    // corridoio verticale est (qui sta la Porta Rossa)
-  carveRect(13, 17, 3, 3);   // ingresso dal bordo sud, al centro: x 13-15, y 17-19
-  carveRect(11, 16, 5, 2);   // collegamento ingresso <-> corridoio centrale / corridoio sud
+  carveRect(2, 8, 2, 14);    // corridoio ovest: sud-ovest <-> nord-ovest
+  carveRect(9, 23, 6, 2);    // corridoio sud: sud-ovest -> corridoio centrale
+  carveRect(15, 10, 2, 17);  // corridoio centrale verticale (qui sta la Porta Blu)
+  carveRect(11, 13, 2, 10);  // vicolo cieco con gemme (muro x=13-14: nessun bypass col corridoio centrale)
+  carveRect(15, 8, 19, 2);   // corridoio nord: centrale -> leva / deposito / cancello
+  carveRect(29, 10, 2, 12);  // corridoio sud-est verso Chiave Rossa (qui sta il cancello)
+  carveRect(37, 23, 3, 2);   // raccordo stanza Rossa -> corridoio del tesoro contact
+  carveRect(39, 8, 2, 17);   // corridoio verticale est (qui sta la Porta Rossa)
+  carveRect(20, 27, 4, 3);   // ingresso dal bordo sud, al centro: x 20-23, y 27-29
+  carveRect(17, 25, 7, 2);   // collegamento ingresso <-> corridoio centrale / corridoio sud
 
   // --- Pilastri decorativi (ostacoli singoli dentro le stanze) ---
-  setTile(5, 15, "#");
-  setTile(5, 4, "#");
-  setTile(15, 3, "#");
-  setTile(22, 3, "#");
-  setTile(21, 15, "#");
-  setTile(27, 3, "#");
+  setTile(4, 24, "#");
+  setTile(5, 5, "#");
+  setTile(24, 4, "#");
+  setTile(33, 4, "#");
+  setTile(31, 23, "#");
+  setTile(40, 5, "#");
 
   // --- Porte e cancello (ognuna blocca entrambe le tile del corridoio) ---
-  setTile(10, 12, "b"); setTile(11, 12, "b");   // Porta Blu
-  setTile(19, 10, "g"); setTile(20, 10, "g");   // Cancello della leva
-  setTile(26, 12, "r"); setTile(27, 12, "r");   // Porta Rossa
+  setTile(15, 18, "b"); setTile(16, 18, "b");   // Porta Blu
+  setTile(29, 12, "g"); setTile(30, 12, "g");   // Cancello della leva
+  setTile(39, 16, "r"); setTile(40, 16, "r");   // Porta Rossa
 
   // --- Entità della partita ---
   const items = [];
@@ -1046,24 +1044,25 @@ function buildMap() {
 
   // Catena di accesso (le porte si aprono anche con la spada: vedi tryAttack)
   addItem("blueKey", 2, 3);
-  addItem("redKey", 23, 16);
+  addItem("redKey", 33, 25);
 
   // I 4 tesori: about, profile, config, contact (uno per area della catena)
   addItem("treasure", 3, 4,   { id: "about" });    // stanza nord-ovest
-  addItem("treasure", 14, 2,  { id: "profile" });  // stanza della leva, a nord
-  addItem("treasure", 24, 17, { id: "config" });   // stanza sud-est, Chiave Rossa
-  addItem("treasure", 26, 2,  { id: "contact" });  // stanza nord-est, oltre la Porta Rossa
+  addItem("treasure", 20, 2,  { id: "profile" });  // stanza della leva, a nord
+  addItem("treasure", 34, 26, { id: "config" });   // stanza sud-est, Chiave Rossa
+  addItem("treasure", 40, 3,  { id: "contact" });  // stanza nord-est, oltre la Porta Rossa
 
-  addItem("gem", 5, 2);  addItem("gem", 8, 10); addItem("gem", 7, 13);
-  addItem("gem", 10, 9); addItem("gem", 13, 7); addItem("gem", 20, 8);
-  addItem("gem", 14, 5); addItem("gem", 21, 4); addItem("gem", 23, 2);
-  addItem("gem", 20, 17); addItem("gem", 24, 14); addItem("gem", 27, 8);
-  addItem("gem", 6, 17);
+  addItem("gem", 6, 2);  addItem("gem", 2, 10); addItem("gem", 2, 18);
+  addItem("gem", 6, 26); addItem("gem", 11, 15); addItem("gem", 11, 20);
+  addItem("gem", 15, 22); addItem("gem", 16, 12); addItem("gem", 18, 8);
+  addItem("gem", 26, 8); addItem("gem", 32, 3); addItem("gem", 34, 6);
+  addItem("gem", 30, 16); addItem("gem", 29, 19); addItem("gem", 35, 24);
+  addItem("gem", 39, 20); addItem("gem", 40, 11);
 
-  const lever = { ...tileCenter(18, 3), tx: 18, ty: 3, on: false };
+  const lever = { ...tileCenter(22, 3), tx: 22, ty: 3, on: false };
   // Ingresso dal basso, al centro: ultima riga della mappa (MAP_H-1), x centrale
-  const startTx = Math.floor(MAP_W / 2) - 1; // 14 con MAP_W=30
-  const startTy = MAP_H - 1;                 // 19 con MAP_H=20
+  const startTx = Math.floor(MAP_W / 2) - 1; // 21 con MAP_W=44
+  const startTy = MAP_H - 1;                 // 29 con MAP_H=30
   grid[startTy][startTx] = ".";              // la cella di partenza è pavimento
   const startPos = tileCenter(startTx, startTy);
   // Il personaggio malvagio attende il giocatore davanti all'ingresso (a nord),
@@ -1072,20 +1071,27 @@ function buildMap() {
 
   // Slime pattuglianti (zone ampie: il giocatore può passarci accanto — o colpirli con la spada)
   const slimes = [
-    { axis: "y", min: tileCenter(2, 8).y, max: tileCenter(2, 12).y, fixed: tileCenter(2, 8).x, pos: tileCenter(2, 10).y, dir: 1, speed: 55, dead: false },
-    { axis: "x", min: tileCenter(11, 7).x, max: tileCenter(19, 7).x, fixed: tileCenter(11, 7).y, pos: tileCenter(15, 7).x, dir: -1, speed: 70, dead: false },
-    { axis: "x", min: tileCenter(20, 16).x, max: tileCenter(23, 16).x, fixed: tileCenter(20, 16).y, pos: tileCenter(22, 16).x, dir: 1, speed: 65, dead: false },
+    { axis: "y", min: tileCenter(2, 9).y,  max: tileCenter(2, 20).y,  fixed: tileCenter(2, 9).x,  pos: tileCenter(2, 14).y, dir: 1,  speed: 55, dead: false }, // corridoio ovest
+    { axis: "y", min: tileCenter(15, 10).y, max: tileCenter(15, 17).y, fixed: tileCenter(15, 10).x, pos: tileCenter(15, 13).y, dir: 1, speed: 60, dead: false }, // corridoio centrale
+    { axis: "x", min: tileCenter(16, 8).x, max: tileCenter(32, 8).x,  fixed: tileCenter(16, 8).y, pos: tileCenter(24, 8).x,  dir: -1, speed: 70, dead: false }, // corridoio nord
+    { axis: "x", min: tileCenter(20, 5).x, max: tileCenter(25, 5).x,  fixed: tileCenter(20, 5).y, pos: tileCenter(22, 5).x,  dir: 1,  speed: 50, dead: false }, // stanza della leva
+    { axis: "y", min: tileCenter(29, 13).y, max: tileCenter(29, 21).y, fixed: tileCenter(29, 13).x, pos: tileCenter(29, 17).y, dir: 1, speed: 65, dead: false }, // corridoio sud-est
+    { axis: "x", min: tileCenter(30, 24).x, max: tileCenter(35, 24).x, fixed: tileCenter(30, 24).y, pos: tileCenter(32, 24).x, dir: 1, speed: 60, dead: false }, // stanza della Chiave Rossa
+    { axis: "y", min: tileCenter(39, 17).y, max: tileCenter(39, 23).y, fixed: tileCenter(39, 17).x, pos: tileCenter(39, 20).y, dir: 1, speed: 65, dead: false }, // corridoio est
   ];
 
   // Trappole a punte nei corridoi (fase sfasata: i cicli non sono sincronizzati)
   const traps = [
-    { tx: 3,  ty: 9,  phase: 0.0 },  // corridoio ovest
-    { tx: 9,  ty: 15, phase: 0.7 },  // corridoio sud
-    { tx: 8,  ty: 12, phase: 1.1 },  // vicolo cieco: guardia alle gemme
-    { tx: 10, ty: 14, phase: 1.4 },  // corridoio centrale, a sud della Porta Blu
-    { tx: 13, ty: 8,  phase: 2.1 },  // corridoio nord
-    { tx: 19, ty: 13, phase: 0.4 },  // corridoio sud-est
-    { tx: 26, ty: 9,  phase: 1.8 },  // corridoio est, a nord della Porta Rossa
+    { tx: 3,  ty: 15, phase: 0.0 },  // corridoio ovest
+    { tx: 11, ty: 17, phase: 0.7 },  // vicolo cieco: guardia alle gemme
+    { tx: 15, ty: 21, phase: 1.1 },  // corridoio centrale, a sud della Porta Blu
+    { tx: 16, ty: 14, phase: 1.4 },  // corridoio centrale, a nord della Porta Blu
+    { tx: 20, ty: 9,  phase: 2.1 },  // corridoio nord
+    { tx: 28, ty: 9,  phase: 0.4 },  // corridoio nord, vicino al cancello
+    { tx: 30, ty: 16, phase: 1.8 },  // corridoio sud-est
+    { tx: 33, ty: 23, phase: 0.9 },  // stanza della Chiave Rossa, vicino all'uscita est
+    { tx: 40, ty: 21, phase: 1.3 },  // corridoio est, a sud della Porta Rossa
+    { tx: 40, ty: 12, phase: 0.2 },  // corridoio est, a nord della Porta Rossa
   ].map((tr) => ({ ...tr, ...tileCenter(tr.tx, tr.ty), warned: false }));
 
   return { items, lever, villain, startPos, startTx, startTy, slimes, traps };
