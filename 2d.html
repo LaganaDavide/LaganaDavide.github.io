@@ -540,7 +540,7 @@
       <div class="panel">
         <p class="eyebrow" id="startEyebrow"></p>
         <h2>Il Labirinto</h2>
-        <p>Entri dal sud, al buio: esplora con la luce intorno a te, apri le porte con chiavi, leva e spada, evita slime e trappole a punte e raccogli i 4 tesori.</p>
+        <p>Entri dal sud, al buio: esplora con la luce intorno a te, apri le porte con chiavi, leva e spada, evita slime, pipistrelli e trappole a punte e raccogli i 4 tesori.</p>
         <div class="chain">
           <span class="c-about">📜 about</span>
           <span class="c-profile">👤 profile</span>
@@ -549,11 +549,11 @@
         </div>
         <p class="keys-hint hint-keyboard">
           Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>Spazio</kbd>/<kbd>Z</kbd> spada · <kbd>E</kbd> leva<br>
-          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attento: slime e trappole a punte uccidono sul colpo!
+          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attento: slime, pipistrelli e trappole a punte uccidono sul colpo!
         </p>
         <p class="keys-hint hint-touch">
           D-pad a sinistra per muoverti, ⚔ spada ed E leva a destra.<br>
-          Attento: slime e trappole a punte uccidono sul colpo! ⏸ in alto a destra mette in pausa.
+          Attento: slime, pipistrelli e trappole a punte uccidono sul colpo! ⏸ in alto a destra mette in pausa.
         </p>
         <div class="actions">
           <button type="button" class="btn" id="startBtn">▶ Inizia l'avventura</button>
@@ -655,6 +655,8 @@
    - Personaggio con 4 direzioni (su/giù/sinistra/destra) e attacco spada
      (Spazio/Z su desktop, pulsante touch dedicato su mobile) che sconfigge
      gli slime e apre le porte chiuse anche senza chiave
+   - Pipistrelli: volano in modo imprevedibile (cambiano direzione ogni 0.4-1.6s),
+     non possono essere sconfitti con la spada: il contatto è letale
    - Trappole a punte nei corridoi: glow rosso di avvertenza, poi estensione
      letale al contatto; i cicli sono sfasati tra loro
    - Entrata dal bordo sud al centro della mappa: un personaggio malvagio
@@ -1080,6 +1082,16 @@ function buildMap() {
     { axis: "y", min: tileCenter(39, 17).y, max: tileCenter(39, 23).y, fixed: tileCenter(39, 17).x, pos: tileCenter(39, 20).y, dir: 1, speed: 65, dead: false }, // corridoio est
   ];
 
+  // Pipistrelli: si muovono in modo imprevedibile, cambiano direzione casualmente.
+  // Non possono essere sconfitti con la spada: il giocatore deve solo evitarli.
+  const bats = [
+    { x: tileCenter(2, 15).x,  y: tileCenter(2, 15).y,  dirX: 1, dirY: 0, speed: 95,  changeTimer: 0, nextChange: 0.8 },  // corridoio ovest
+    { x: tileCenter(15, 20).x, y: tileCenter(15, 20).y, dirX: -1, dirY: 0.5, speed: 105, changeTimer: 0, nextChange: 1.0 }, // corridoio centrale
+    { x: tileCenter(24, 8).x,  y: tileCenter(24, 8).y,  dirX: 0, dirY: 1, speed: 100, changeTimer: 0, nextChange: 0.6 },  // corridoio nord
+    { x: tileCenter(22, 5).x,  y: tileCenter(22, 5).y,  dirX: 1, dirY: -0.5, speed: 90, changeTimer: 0, nextChange: 1.2 }, // stanza della leva
+    { x: tileCenter(29, 18).x, y: tileCenter(29, 18).y, dirX: -1, dirY: 0, speed: 100, changeTimer: 0, nextChange: 0.7 },  // corridoio sud-est
+  ];
+
   // Trappole a punte nei corridoi (fase sfasata: i cicli non sono sincronizzati)
   const traps = [
     { tx: 3,  ty: 15, phase: 0.0 },  // corridoio ovest
@@ -1094,7 +1106,7 @@ function buildMap() {
     { tx: 40, ty: 12, phase: 0.2 },  // corridoio est, a nord della Porta Rossa
   ].map((tr) => ({ ...tr, ...tileCenter(tr.tx, tr.ty), warned: false }));
 
-  return { items, lever, villain, startPos, startTx, startTy, slimes, traps };
+  return { items, lever, villain, startPos, startTx, startTy, slimes, bats, traps };
 }
 
 function tileAt(tx, ty) {
@@ -1582,6 +1594,8 @@ function killPlayer(cause) {
   deathAt = performance.now();
   el.deathCause.textContent = cause === "trap"
     ? "Le punte della trappola ti hanno colto di sorpresa. Il labirinto non perdona..."
+    : cause === "bat"
+    ? "Un pipistrello ti ha catturato. Il labirinto non perdona..."
     : "Uno slime ti ha sopraffatto. Il labirinto non perdona...";
   sfx.dead();
   el.stageWrap.classList.add("shake");
@@ -1601,6 +1615,31 @@ function updateSlimes(dt) {
     const dy = player.y - p.y;
     if (player.invuln <= 0 && Math.hypot(dx, dy) < 26) {
       killPlayer();
+      return;
+    }
+  }
+}
+/* Pipistrelli: volo imprevedibile, cambiano direzione ogni 0.4-1.6 secondi.
+   Non possono essere sconfitti con la spada: il contatto è letale. */
+function updateBats(dt) {
+  for (const b of world.bats) {
+    b.changeTimer += dt;
+    if (b.changeTimer >= b.nextChange) {
+      b.changeTimer = 0;
+      b.nextChange = 0.4 + Math.random() * 1.2;
+      const angle = Math.random() * Math.PI * 2;
+      b.dirX = Math.cos(angle);
+      b.dirY = Math.sin(angle);
+    }
+    let nx = b.x + b.dirX * b.speed * dt;
+    let ny = b.y + b.dirY * b.speed * dt;
+    // rimbalzo sui muri
+    if (isSolidChar(tileAt(Math.floor(nx / TILE), Math.floor(b.y / TILE)))) { b.dirX *= -1; nx = b.x; }
+    if (isSolidChar(tileAt(Math.floor(b.x / TILE), Math.floor(ny / TILE)))) { b.dirY *= -1; ny = b.y; }
+    b.x = nx; b.y = ny;
+    // Contatto con il giocatore: MORTE ISTANTANEA (salvo grace period post-avvio)
+    if (player.invuln <= 0 && Math.hypot(player.x - b.x, player.y - b.y) < 22) {
+      killPlayer("bat");
       return;
     }
   }
@@ -1648,6 +1687,7 @@ function update(dt) {
   updateFog();
   tryOpenTouchedDoors();
   updateSlimes(dt);
+  updateBats(dt);
   updateTraps();
   checkPickups();
   // Evidenzia il tasto E touch quando la leva è a portata di mano
@@ -2120,6 +2160,47 @@ function drawSlime(s, t) {
   g.restore();
 }
 
+/* Pipistrello: corpo scuro con ali che battono, occhi rossi.
+   Disegnato procedurale (nessuna texture needed). */
+function drawBat(b, t) {
+  const g = ctx;
+  const flap = Math.sin(t * 14 + b.x * 0.1) * 0.6; // battito ali veloce
+  g.save();
+  g.translate(b.x, b.y);
+  // ombra sotto il pipistrello
+  g.fillStyle = "rgba(0,0,0,0.22)";
+  g.beginPath(); g.ellipse(0, 12, 9, 3, 0, 0, Math.PI * 2); g.fill();
+  // ali (sinistra e destra) con forma curva
+  g.fillStyle = "#312e81";
+  g.beginPath();
+  g.moveTo(-5, -1);
+  g.quadraticCurveTo(-14, -7 + flap * 7, -19, -1 + flap * 5);
+  g.quadraticCurveTo(-13, 3, -5, 3);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(5, -1);
+  g.quadraticCurveTo(14, -7 + flap * 7, 19, -1 + flap * 5);
+  g.quadraticCurveTo(13, 3, 5, 3);
+  g.closePath(); g.fill();
+  // corpo ellittico scuro
+  g.fillStyle = "#1e1b4b";
+  g.strokeStyle = "#0f172a"; g.lineWidth = 1;
+  g.beginPath(); g.ellipse(0, 1, 7, 5.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  // orecchie
+  g.fillStyle = "#1e1b4b";
+  g.beginPath(); g.moveTo(-4, -4); g.lineTo(-6, -9); g.lineTo(-2, -6); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(4, -4); g.lineTo(6, -9); g.lineTo(2, -6); g.closePath(); g.fill();
+  // occhi rossi luminosi
+  g.fillStyle = "#ef4444";
+  g.beginPath(); g.arc(-2.5, 0, 1.4, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(2.5, 0, 1.4, 0, Math.PI * 2); g.fill();
+  // alone rosso sottile per renderlo minaccioso nel buio
+  g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 6 + b.y);
+  g.fillStyle = "#ef4444";
+  g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+
 /* Spada del personaggio: lama procedurale ruotata nella direzione guardata;
    durante l'attacco descrive l'arco del fendente */
 const FACE_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
@@ -2462,6 +2543,7 @@ function render(t) {
 
   // Entità (slime vivi poi malvagio): gli slime sconfitti non sono più disegnati
   for (const s of world.slimes) if (!s.dead) drawSlime(s, t);
+  for (const b of world.bats) drawBat(b, t);
   drawVillain(t);
 
   /* ---------- Fog of war ----------
