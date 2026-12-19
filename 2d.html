@@ -507,7 +507,7 @@
 <body>
 
   <div class="stage-wrap" id="stageWrap">
-    <canvas id="game" aria-label="Gioco 2D top-down stile Zelda: esplora il labirinto al buio, raccogli i 4 tesori (about, profile, config, contact) e sconfiggi gli slime con la spada: se ti toccano, muori"></canvas>
+    <canvas id="game" aria-label="Gioco 2D top-down stile Zelda: esplora il labirinto al buio, raccogli i 4 tesori (about, profile, config, contact) e sconfiggi gli slime con la spada: se ti toccano — o ti colpisce una trappola a punte — muori"></canvas>
 
     <!-- HUD superiore sinistro: home discreta + obiettivo compatto -->
     <div class="hud hud-left">
@@ -540,7 +540,7 @@
       <div class="panel">
         <p class="eyebrow" id="startEyebrow"></p>
         <h2>Il Labirinto</h2>
-        <p>Entri dal sud, al buio: esplora con la luce intorno a te, apri le porte con chiavi, leva e spada e raccogli i 4 tesori.</p>
+        <p>Entri dal sud, al buio: esplora con la luce intorno a te, apri le porte con chiavi, leva e spada, evita slime e trappole a punte e raccogli i 4 tesori.</p>
         <div class="chain">
           <span class="c-about">📜 about</span>
           <span class="c-profile">👤 profile</span>
@@ -549,11 +549,11 @@
         </div>
         <p class="keys-hint hint-keyboard">
           Muoviti con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o le frecce · <kbd>Spazio</kbd>/<kbd>Z</kbd> spada · <kbd>E</kbd> leva<br>
-          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attento: uno slime che ti tocca ti uccide sul colpo!
+          <kbd>P</kbd> pausa · <kbd>R</kbd> ricomincia · Attento: slime e trappole a punte uccidono sul colpo!
         </p>
         <p class="keys-hint hint-touch">
           D-pad a sinistra per muoverti, ⚔ spada ed E leva a destra.<br>
-          Attento: uno slime che ti tocca ti uccide sul colpo! ⏸ in alto a destra mette in pausa.
+          Attento: slime e trappole a punte uccidono sul colpo! ⏸ in alto a destra mette in pausa.
         </p>
         <div class="actions">
           <button type="button" class="btn" id="startBtn">▶ Inizia l'avventura</button>
@@ -578,7 +578,7 @@
     <div class="overlay overlay-death hidden" id="deathOverlay" role="alertdialog" aria-modal="true" aria-labelledby="deathTitle">
       <div class="panel panel-death">
         <h1 class="death-title" id="deathTitle">SEI MORTO</h1>
-        <p>Uno slime ti ha sopraffatto. Il labirinto non perdona...</p>
+        <p id="deathCause">Uno slime ti ha sopraffatto. Il labirinto non perdona...</p>
         <div class="actions">
           <button type="button" class="btn danger" id="deathRetryBtn">↺ Riprova</button>
           <a href="index.html" class="btn ghost">← Home</a>
@@ -655,6 +655,8 @@
    - Personaggio con 4 direzioni (su/giù/sinistra/destra) e attacco spada
      (Spazio/Z su desktop, pulsante touch dedicato su mobile) che sconfigge
      gli slime e apre le porte chiuse anche senza chiave
+   - Trappole a punte nei corridoi: glow rosso di avvertenza, poi estensione
+     letale al contatto; i cicli sono sfasati tra loro
    - Entrata dal bordo sud al centro della mappa: un personaggio malvagio
      accoglie il giocatore e spiega l'obiettivo
    - 4 tesori da raccogliere (about, profile, config, contact): la vittoria
@@ -675,6 +677,10 @@ const FOG_RADIUS = 4.5;       // raggio visibile intorno al giocatore, in tile
 const FOG_VISITED_ALPHA = 0.55; // velo scuro sulle tile già visitate
 const ATTACK_DUR = 0.28;      // durata dell'animazione del fendente (secondi)
 const ATTACK_CD = 0.38;       // tempo minimo tra due attacchi (secondi)
+const TRAP_PERIOD = 2.8;      // ciclo completo di una trappola a punte (secondi)
+const TRAP_WARN = 0.5;        // fase di avvertenza: glow rosso pulsante
+const TRAP_LIVE = 0.9;        // fase estesa: punte fuori, contatto letale
+const TRAP_HIT_R = 24;        // raggio di contatto delle punte estese (px)
 
 /* Dimensioni di vista: seguono la finestra del dispositivo (niente dimensioni fisse) */
 let viewW = window.innerWidth || 1;
@@ -720,6 +726,7 @@ const el = {
   pauseOverlay: document.getElementById("pauseOverlay"),
   deathOverlay: document.getElementById("deathOverlay"),
   deathRetryBtn: document.getElementById("deathRetryBtn"),
+  deathCause: document.getElementById("deathCause"),
   stageWrap: document.getElementById("stageWrap"),
   victoryOverlay: document.getElementById("victoryOverlay"),
   treasureInfoOverlay: document.getElementById("treasureInfoOverlay"),
@@ -1070,7 +1077,18 @@ function buildMap() {
     { axis: "x", min: tileCenter(20, 16).x, max: tileCenter(23, 16).x, fixed: tileCenter(20, 16).y, pos: tileCenter(22, 16).x, dir: 1, speed: 65, dead: false },
   ];
 
-  return { items, lever, villain, startPos, startTx, startTy, slimes };
+  // Trappole a punte nei corridoi (fase sfasata: i cicli non sono sincronizzati)
+  const traps = [
+    { tx: 3,  ty: 9,  phase: 0.0 },  // corridoio ovest
+    { tx: 9,  ty: 15, phase: 0.7 },  // corridoio sud
+    { tx: 8,  ty: 12, phase: 1.1 },  // vicolo cieco: guardia alle gemme
+    { tx: 10, ty: 14, phase: 1.4 },  // corridoio centrale, a sud della Porta Blu
+    { tx: 13, ty: 8,  phase: 2.1 },  // corridoio nord
+    { tx: 19, ty: 13, phase: 0.4 },  // corridoio sud-est
+    { tx: 26, ty: 9,  phase: 1.8 },  // corridoio est, a nord della Porta Rossa
+  ].map((tr) => ({ ...tr, ...tileCenter(tr.tx, tr.ty), warned: false }));
+
+  return { items, lever, villain, startPos, startTx, startTy, slimes, traps };
 }
 
 function tileAt(tx, ty) {
@@ -1214,6 +1232,7 @@ const sfx = {
   bump: () => beep(140, 0.12, "square"),
   hurt: () => beep(200, 0.2, "sawtooth", 0, 90),
   dead: () => { beep(280, 0.35, "sawtooth", 0, 60); beep(140, 0.5, "square", 0.12, 45); },
+  trap: () => beep(1250, 0.05, "square", 0, 880), // tick: trappola vicina in avvertenza
   swing: () => beep(700, 0.14, "sawtooth", 0, 180),
   hit: () => { beep(320, 0.08, "square"); beep(180, 0.16, "sawtooth", 0.05, 90); },
   treasure: () => [659, 880, 1109, 1319].forEach((f, i) => beep(f, 0.22, "triangle", i * 0.09)),
@@ -1549,11 +1568,15 @@ function movePlayer(dt) {
 function slimePos(s) {
   return s.axis === "x" ? { x: s.pos, y: s.fixed } : { x: s.fixed, y: s.pos };
 }
-/* Contatto con uno slime: morte istantanea, scritta rossa gigante "SEI MORTO" */
-function killPlayer() {
+/* Contatto con uno slime o con una trappola estesa: morte istantanea,
+   scritta rossa gigante "SEI MORTO" con la causa nella descrizione */
+function killPlayer(cause) {
   if (state !== "playing") return;
   state = "dead";
   deathAt = performance.now();
+  el.deathCause.textContent = cause === "trap"
+    ? "Le punte della trappola ti hanno colto di sorpresa. Il labirinto non perdona..."
+    : "Uno slime ti ha sopraffatto. Il labirinto non perdona...";
   sfx.dead();
   el.stageWrap.classList.add("shake");
   setTimeout(() => el.stageWrap.classList.remove("shake"), 400);
@@ -1577,6 +1600,36 @@ function updateSlimes(dt) {
   }
 }
 
+/* ---------------- Trappole a punte ----------------
+   Ciclo di ogni trappola (TRAP_PERIOD secondi, sfasato da tr.phase):
+   idle (punte ritratte) -> warn (glow rosso, tick audio) -> live (punte
+   estese: il contatto uccide) -> idle. Il tempo usa `elapsed`, quindi in
+   pausa le trappole si congelano come il resto del gioco. */
+function trapPhase(tr) {
+  const t = (elapsed + tr.phase) % TRAP_PERIOD;
+  if (t < TRAP_WARN) return "warn";
+  if (t < TRAP_WARN + TRAP_LIVE) return "live";
+  return "idle";
+}
+function updateTraps() {
+  for (const tr of world.traps) {
+    const ph = trapPhase(tr);
+    // Tick audio quando una trappola vicina entra in avvertenza (una volta per ciclo)
+    if (ph === "warn" && !tr.warned) {
+      tr.warned = true;
+      if (Math.hypot(player.x - tr.x, player.y - tr.y) < 110) sfx.trap();
+    } else if (ph !== "warn") {
+      tr.warned = false;
+    }
+    // Contatto con le punte estese: MORTE ISTANTANEA (salvo grace period post-avvio)
+    if (ph === "live" && player.invuln <= 0 &&
+        Math.hypot(player.x - tr.x, player.y - tr.y) < TRAP_HIT_R) {
+      killPlayer("trap");
+      return;
+    }
+  }
+}
+
 /* ---------------- Aggiornamento ---------------- */
 function update(dt) {
   elapsed += dt;
@@ -1589,6 +1642,7 @@ function update(dt) {
   updateFog();
   tryOpenTouchedDoors();
   updateSlimes(dt);
+  updateTraps();
   checkPickups();
   // Evidenzia il tasto E touch quando la leva è a portata di mano
   el.touchInteract.classList.toggle("ready", !world.lever.on && nearLever());
@@ -1952,6 +2006,72 @@ function drawVillainBubble(t) {
   g.textAlign = "center"; g.textBaseline = "alphabetic";
   lines.forEach((line, i) => g.fillText(line, bx + bw / 2, by + 20 + i * 16));
   g.restore();
+}
+
+/* Trappole a punte: piastra metallica con fori (sempre visibile sulle tile
+   visitate), glow rosso pulsante in avvertenza, punte estese nella fase live */
+function drawTraps(t) {
+  const g = ctx;
+  for (const tr of world.traps) {
+    const x = tr.tx * TILE, y = tr.ty * TILE;
+    const ph = trapPhase(tr);
+    g.save();
+    // Piastra metallica con rivetti agli angoli
+    g.fillStyle = "#1e293b";
+    g.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+    g.strokeStyle = "rgba(148,163,184,0.35)";
+    g.lineWidth = 2;
+    g.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
+    g.fillStyle = "rgba(148,163,184,0.5)";
+    for (const [rx, ry] of [[9, 9], [TILE - 9, 9], [9, TILE - 9], [TILE - 9, TILE - 9]]) {
+      g.beginPath(); g.arc(x + rx, y + ry, 2, 0, Math.PI * 2); g.fill();
+    }
+    // Fori da cui escono le punte (griglia 3x3)
+    g.fillStyle = "rgba(2,6,16,0.8)";
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++) {
+        g.beginPath(); g.arc(x + 12 + i * 12, y + 12 + j * 12, 3, 0, Math.PI * 2); g.fill();
+      }
+    if (ph === "warn") {
+      // Glow rosso pulsante: le punte stanno per uscire
+      const pulse = 0.35 + 0.3 * Math.sin(t * 18);
+      const grad = g.createRadialGradient(tr.x, tr.y, 4, tr.x, tr.y, TILE * 0.7);
+      grad.addColorStop(0, "rgba(239,68,68," + pulse.toFixed(3) + ")");
+      grad.addColorStop(1, "rgba(239,68,68,0)");
+      g.fillStyle = grad;
+      g.fillRect(x - 12, y - 12, TILE + 24, TILE + 24);
+    } else if (ph === "live") {
+      // Punte estese: estensione rapida all'inizio della fase
+      const lt = (elapsed + tr.phase) % TRAP_PERIOD - TRAP_WARN;
+      const ext = Math.min(1, lt / 0.12);
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++) {
+          const sx = x + 12 + i * 12, sy = y + 12 + j * 12;
+          const hgt = 10 * ext;
+          // Ombra alla base
+          g.fillStyle = "rgba(0,0,0,0.35)";
+          g.beginPath(); g.ellipse(sx, sy + 3, 4, 2, 0, 0, Math.PI * 2); g.fill();
+          // Punta: triangolo con gradiente metallico
+          const grad = g.createLinearGradient(sx - 4, sy, sx + 4, sy);
+          grad.addColorStop(0, "#64748b");
+          grad.addColorStop(0.5, "#e2e8f0");
+          grad.addColorStop(1, "#475569");
+          g.fillStyle = grad;
+          g.beginPath();
+          g.moveTo(sx - 4, sy + 3);
+          g.lineTo(sx, sy - 1 - hgt);
+          g.lineTo(sx + 4, sy + 3);
+          g.closePath(); g.fill();
+        }
+      // Alone rosso di pericolo
+      const grad = g.createRadialGradient(tr.x, tr.y, 4, tr.x, tr.y, TILE * 0.6);
+      grad.addColorStop(0, "rgba(239,68,68,0.25)");
+      grad.addColorStop(1, "rgba(239,68,68,0)");
+      g.fillStyle = grad;
+      g.fillRect(x - 10, y - 10, TILE + 20, TILE + 20);
+    }
+    g.restore();
+  }
 }
 
 function drawSlime(s, t) {
@@ -2326,6 +2446,9 @@ function render(t) {
       const ch = grid[ty][tx];
       if (ch === "b" || ch === "r" || ch === "g") drawDoorTile(tx, ty, ch, t);
     }
+
+  // Trappole a punte (a livello del pavimento, sotto oggetti ed entità)
+  drawTraps(t);
 
   // Oggetti e tesori
   for (const it of world.items) if (!it.taken) drawItem(it, t);
