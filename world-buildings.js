@@ -1,7 +1,7 @@
 // Akihabara-style street scene: skyscrapers lining a single road, neon
 // signage facing -z so every panel is readable with the fixed camera.
 import * as THREE from 'three';
-import { KIOSKS, MONUMENT, STREET } from './world-data.js';
+import { KIOSKS, MONUMENT, OBELISK, STREET } from './world-data.js';
 
 export const colliders = [];
 export const triggers = [];
@@ -287,13 +287,17 @@ function createStreetProps(scene) {
     const x0 = -STREET.walkOuter, x1 = STREET.walkOuter;
     const sag = 0.8 + rand() * 1.2;
     const y0 = 9 + rand() * 3;
-    const pts = [];
-    for (let t = 0; t <= 1.001; t += 0.1) {
-      const x = x0 + (x1 - x0) * t;
-      const y = y0 - Math.sin(t * Math.PI) * sag;
-      pts.push(new THREE.Vector3(x, y, z + Math.sin(t * 7) * 0.15));
+    // Skip the cable where it would cross the obelisk shaft, but keep the
+    // rand() calls above so the deterministic prop layout stays unchanged.
+    if (Math.abs(z - OBELISK.z) >= 4) {
+      const pts = [];
+      for (let t = 0; t <= 1.001; t += 0.1) {
+        const x = x0 + (x1 - x0) * t;
+        const y = y0 - Math.sin(t * Math.PI) * sag;
+        pts.push(new THREE.Vector3(x, y, z + Math.sin(t * 7) * 0.15));
+      }
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cableMat));
     }
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cableMat));
   }
 
   // vending machines against the facades, each with a glowing front
@@ -500,4 +504,100 @@ export function createMonument(scene) {
     stripe.rotation.y = Math.PI;
     scene.add(stripe);
   }
+}
+
+// ---- easter-egg obelisk monument in the middle of the street -------------------
+export function createObelisk(scene) {
+  // dark stone pedestal, same palette as the monument base
+  const stoneMat = new THREE.MeshLambertMaterial({ color: 0x1c1e2a });
+  const step1 = new THREE.Mesh(new THREE.BoxGeometry(3, 0.4, 3), stoneMat);
+  step1.position.set(OBELISK.x, 0.2, OBELISK.z);
+  scene.add(step1);
+  const step2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 2.2), stoneMat);
+  step2.position.set(OBELISK.x, 0.65, OBELISK.z);
+  scene.add(step2);
+
+  // glowing pink neon strip edging the first step
+  const stripMat = new THREE.MeshBasicMaterial({ color: 0xff2d78 });
+  const stripX = new THREE.BoxGeometry(3.1, 0.12, 0.12);
+  const stripZ = new THREE.BoxGeometry(0.12, 0.12, 3.1);
+  for (const [geo, x, z] of [
+    [stripX, OBELISK.x, OBELISK.z - 1.5],
+    [stripX, OBELISK.x, OBELISK.z + 1.5],
+    [stripZ, OBELISK.x - 1.5, OBELISK.z],
+    [stripZ, OBELISK.x + 1.5, OBELISK.z]
+  ]) {
+    const strip = new THREE.Mesh(geo, stripMat);
+    strip.position.set(x, 0.42, z);
+    scene.add(strip);
+  }
+
+  // plaque on the -z face of the pedestal, facing the spawn side like every sign
+  const plaqueTex = makeTexture(256, 80, (g, w, h) => {
+    const c = hex(0xff2d78);
+    g.fillStyle = '#0d0e1a';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = c;
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, w - 6, h - 6);
+    g.fillStyle = c;
+    g.font = 'bold 34px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('IL MONUMENTO', w / 2, h / 2);
+  });
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.8, 0.55),
+    new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })
+  );
+  plaque.position.set(OBELISK.x, 0.65, OBELISK.z - 1.51);
+  plaque.rotation.y = Math.PI;
+  scene.add(plaque);
+
+  // warm skin-tone shaft, slightly emissive so it reads at night
+  const skinMat = new THREE.MeshLambertMaterial({
+    color: 0xe0a87e, emissive: 0x7a4a30, emissiveIntensity: 0.45
+  });
+  const pts = [
+    new THREE.Vector2(0.95, 0),
+    new THREE.Vector2(1.02, 1.2),   // light bulge low on the shaft
+    new THREE.Vector2(0.92, 3.5),
+    new THREE.Vector2(0.78, 7),
+    new THREE.Vector2(0.62, 10.5),
+    new THREE.Vector2(0.54, 12.5),
+    new THREE.Vector2(0.5, 13)
+  ];
+  const shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), skinMat);
+  shaft.position.set(OBELISK.x, 0.9, OBELISK.z); // starts on top of the pedestal
+  scene.add(shaft);
+
+  // glans + the groove (corona) between shaft and head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 16), skinMat);
+  head.scale.set(1, 1.25, 1);
+  head.position.set(OBELISK.x, 14.35, OBELISK.z);
+  scene.add(head);
+
+  const crownMat = new THREE.MeshLambertMaterial({
+    color: 0xcf9668, emissive: 0x7a4a30, emissiveIntensity: 0.45
+  });
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.13, 10, 24), crownMat);
+  crown.rotation.x = Math.PI / 2;
+  crown.position.set(OBELISK.x, 13.75, OBELISK.z);
+  scene.add(crown);
+
+  // pink up-light at the base
+  const glow = new THREE.PointLight(0xff2d78, 22, 20, 2);
+  glow.position.set(OBELISK.x, 1.2, OBELISK.z);
+  scene.add(glow);
+
+  // solid collider for the pedestal + trigger zone that opens the panel
+  colliders.push({
+    minX: OBELISK.x - 1.6, maxX: OBELISK.x + 1.6,
+    minZ: OBELISK.z - 1.6, maxZ: OBELISK.z + 1.6
+  });
+  triggers.push({
+    minX: OBELISK.x - 3, maxX: OBELISK.x + 3,
+    minZ: OBELISK.z - 3, maxZ: OBELISK.z + 3,
+    id: 'obelisco'
+  });
 }

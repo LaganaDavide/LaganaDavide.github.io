@@ -69,6 +69,14 @@ export const PANELS = {
         <a href="${P.linkedin.url}" target="_blank" rel="noopener" class="panel-link">[ LinkedIn ]&nbsp;&nbsp;${esc(P.linkedin.label)}</a>
       </div>
     `
+  },
+  obelisco: {
+    title: 'IL MONUMENTO',
+    html: `
+      <p>Monumento eretto in onore di <strong>tutti quelli che passano di qui</strong> ogni giorno.</p>
+      <p class="panel-quote">&gt; "L'altezza non è tutto. Ma aiuta." — autore anonimo</p>
+      <p>Ammirare da distanza di sicurezza. Non nutrire. Non arrampicarsi.</p>
+    `
   }
 };
 
@@ -88,6 +96,9 @@ export const MONUMENT = {
   z: -52,
   lines: [P.name.toUpperCase(), EN.jobTitle.toUpperCase()]
 };
+
+// Easter-egg monument standing in the middle of the pedestrian street.
+export const OBELISK = { x: 0, z: 0 };
 
 // Street extents used for ground, colliders and building placement.
 export const STREET = {

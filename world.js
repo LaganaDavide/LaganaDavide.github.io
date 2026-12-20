@@ -4,7 +4,7 @@ import { PANELS, PROFILE } from './world-data.js';
 
 document.title = `${PROFILE.name} | 3D World`;
 import {
-  createGround, createBuildings, createMonument,
+  createGround, createBuildings, createMonument, createObelisk,
   colliders, triggers
 } from './world-buildings.js';
 import { createNPCs, updateNPCs } from './world-npcs.js';
@@ -26,6 +26,7 @@ const CAM_OFFSET = new THREE.Vector3(0, 11.5, -10.5);
 createGround(scene);
 createBuildings(scene);
 createMonument(scene);
+createObelisk(scene);
 populateAssets(scene);
 const npcs = createNPCs(scene);
 
